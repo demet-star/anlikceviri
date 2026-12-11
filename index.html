@@ -5,21 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AnlıkÇeviri - Ekrandaki İngilizce Yazıyı Anında Türkçeye Çevir</title>
 <meta name="description" content="AnlıkÇeviri ile ekranındaki İngilizce yazıları (oyun, web sayfası, belge) canlı olarak Türkçeye çevir. Ücretsiz, kurulum yok, görüntüler tarayıcından çıkmaz.">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-<link rel="preconnect" href="https://api.mymemory.translated.net">
 <meta name="keywords" content="anlıkçeviri, anlık çeviri, ekran çevirisi, canlı çeviri, OCR, İngilizce Türkçe çeviri, oyun çeviri, AnlıkÇeviri">
-<link rel="canonical" href="https://anlikceviri.github.io/">
+<link rel="canonical" href="https://demet-star.github.io/anlikceviri/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AnlıkÇeviri - Ekran Çevirisi">
 <meta property="og:description" content="Ekrandaki İngilizce yazıyı canlı olarak Türkçeye çevir. Ücretsiz, kurulum yok.">
-<meta property="og:image" content="https://anlikceviri.github.io/og-cover.png">
+<meta property="og:image" content="https://demet-star.github.io/anlikceviri/og-cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://anlikceviri.github.io/og-cover.png">
-<meta property="og:url" content="https://anlikceviri.github.io/">
+<meta name="twitter:image" content="https://demet-star.github.io/anlikceviri/og-cover.png">
+<meta property="og:url" content="https://demet-star.github.io/anlikceviri/">
 <meta name="theme-color" content="#171923">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -69,6 +67,18 @@ summary{cursor:pointer;font-weight:600}
 #kareEn{color:#94a3b8;font-size:.85em;border-top:1px dashed #334155;padding-top:8px;display:none}
 #kare .alt{padding:4px 10px;font-size:12px;color:#94a3b8;background:#1e293b;flex:0 0 auto}
 .telefon-notu{display:none;background:#0c4a6e;color:#e0f2fe;border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14px}
+#lensKutu{display:none}
+#canliKutu canvas{width:100%;height:auto;border-radius:8px;background:#000;display:block}
+#canliKutu .ipucu{margin:8px 0 0;font-size:13px;color:var(--soluk)}
+#lensKutu canvas{width:100%;height:auto;border-radius:8px;background:#000;display:block}
+.lensBar{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+#kamPanel{display:none;position:fixed;inset:0;z-index:80;background:#000;flex-direction:column}
+#kamPanel.acik{display:flex}
+#kamPanel video,#kamPanel canvas{flex:1 1 0;min-height:0;width:100%;object-fit:contain;background:#000}
+#kamPanel canvas{display:none}
+#kamPanel .kamDurum{color:#cbd5e1;text-align:center;font-size:14px;padding:6px 10px;min-height:1.8em;background:#0b1020}
+#kamPanel .kamBar{display:flex;gap:10px;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:#0b1020}
+#kamPanel .kamBar button{flex:1 1 0;max-width:220px}
 @media (max-width:700px){h1{font-size:1.8rem}.bar button,.bar label.btn{flex:1 1 100%;text-align:center}}
 footer{text-align:center;color:var(--soluk);font-size:14px;padding:24px 16px 40px}
 footer a{color:var(--acik)}
@@ -82,17 +92,23 @@ footer a{color:var(--acik)}
 </header>
 <main>
   <div id="uyari"></div>
-  <div class="telefon-notu" id="telNot"><b>Telefondan mı giriyorsun?</b> Tarayıcılar telefonda başka uygulamanın ekranını canlı okuyamaz. Ekran görüntüsü alıp <b>Ekran Görüntüsü Çevir</b> ile yükle ya da siteyi ana ekrana ekleyip görüntüyü galeriden <b>Paylaş → AnlıkÇeviri</b> diyerek gönder.</div>
+  <div class="telefon-notu" id="telNot"><b>Telefondan mı giriyorsun?</b> Tarayıcılar telefonda başka uygulamanın ekranını canlı okuyamaz. Ekran görüntüsü alıp <b>Ekran Görüntüsü Çevir</b> ile yükle ya da siteyi ana ekrana ekleyip görüntüyü galeriden <b>Paylaş → AnlıkÇeviri</b> diyerek gönder. Gerçek dünyadaki yazılar (tabela, menü, kitap) için <b>Kamerayla Çevir</b> ya da <b>Fotoğraf Çek</b> düğmesini kullan: çeviri yazının üstüne yazılır.</div>
   <div class="bar">
     <button id="canli">Canlı Çeviriyi Başlat</button>
     <button id="tek" class="ikincil">Tek Seferlik Çevir</button>
     <button id="kucukBtn" class="ikincil">Küçük Kare Aç</button>
     <label class="btn ikincil">Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
+    <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
+    <label class="btn ikincil" id="fotoBtn" style="display:none">Fotoğraf Çek<input type="file" id="foto" accept="image/*" capture="environment"></label>
   </div>
   <div class="ayar">
     <label>Üstten yok say (%) <input type="number" id="ust" value="12" min="0" max="50"></label>
     <label>Alttan yok say (%) <input type="number" id="alt" value="6" min="0" max="50"></label>
   </div>
+  <div class="kutu" id="lensKutu"><h2>Çeviri yazının üstünde</h2><canvas id="lensTuval"></canvas>
+    <div class="lensBar"><button id="lensIndir" class="ikincil">Resmi İndir</button><button id="lensGizle" class="ikincil">Kapat</button></div></div>
+  <div class="kutu" id="canliKutu" style="display:none"><h2>Canlı Lens: paylaştığın ekran, çeviri yazıların üstünde</h2><canvas id="canliTuval"></canvas>
+    <p class="ipucu">Ekran kayarken canlı görüntü görünür; durunca çeviri yazıların üstüne yazılır. Başka pencerenin gerçek ekranına çizemeyiz, bu yüzden bu kutuyu oyunun/sayfanın yanında ya da ikinci ekranda tut. Bütün ekranı paylaşıyorsan bu sayfayı paylaşılan alanın dışına koy.</p></div>
   <div class="kutu"><h2>Algılanan İngilizce metin</h2><pre id="en"></pre></div>
   <div class="kutu tr"><h2>Türkçe çeviri</h2><pre id="tr"></pre></div>
   <div id="durum">Hazır</div>
@@ -113,12 +129,24 @@ footer a{color:var(--acik)}
     <details><summary>Ücretsiz mi?</summary><p>Evet. Kayıt, kurulum ya da ücret yok.</p></details>
     <details><summary>Ekran görüntülerim bir yere gönderiliyor mu?</summary><p>Hayır. Yazı okuma (OCR) tarayıcının içinde yapılır, görüntüler hiçbir sunucuya yüklenmez. Ayrıntılar için <a href="gizlilik.html" style="color:#7dd3fc">gizlilik sayfasına</a> bak.</p></details>
     <details><summary>Hangi tarayıcılarda çalışır?</summary><p>Masaüstünde güncel Chrome ve Edge önerilir. Çeviri, Chrome'un yerleşik çeviri özelliğini kullanır. Bu özellik yoksa ücretsiz bir çeviri servisi devreye girer (günlük sınırı vardır). Ekran paylaşımı telefonlarda çalışmayabilir.</p></details>
+    <details><summary>Canlı çeviride yazılar nerede görünüyor?</summary><p><b>Canlı Çeviriyi Başlat</b> dediğinde paylaştığın ekranın canlı görüntüsü sayfadaki <b>Canlı Lens</b> kutusunda açılır. Ekran sabit durunca Türkçe çeviri, yazıların bulunduğu yerin üstüne yazılır; sayfayı kaydırınca tekrar canlı görüntüye döner ve durunca yeniden çevirir. Tarayıcılar başka bir pencerenin ya da oyunun gerçek ekranına çizim yapamaz, o yüzden bu kutuyu çevirmek istediğin pencerenin yanına koy.</p></details>
     <details><summary>Küçük kare ne işe yarar?</summary><p>Masaüstünde Chrome/Edge'de <b>Küçük Kare Aç</b> dediğinde çeviri, diğer pencerelerin üstünde duran küçük bir kareye taşınır. Oyunu ya da sayfayı büyük bırakıp çeviriyi köşede okursun. Yazı boyutunu A− / A+ ile ayarlarsın. Bu özellik yoksa kare sayfanın sağ alt köşesinde durur.</p></details>
-    <details><summary>Telefonda canlı çalışır mı?</summary><p>Hayır. Telefon tarayıcıları başka uygulamanın ekranını canlı paylaşamaz ve başka uygulamanın üstünde pencere gösteremez. Bunun için ekran görüntüsü alıp yükle ya da siteyi ana ekrana ekleyip görüntüyü galeriden Paylaş → AnlıkÇeviri ile gönder.</p></details>
+    <details><summary>Lens modu nedir?</summary><p>Çeviriyi yazının bulunduğu yerin üstüne, resmin içine yazar (Google Lens gibi). <b>Kamerayla Çevir</b> ile yazıya kamerayı tut, <b>Çevir</b>'e bas; fotoğraf donar ve Türkçe çeviri yazıların üstünde görünür. Telefonda <b>Fotoğraf Çek</b> düğmesi telefonun kendi kamerasını açar, küçük yazılarda daha iyi sonuç verir. Ekran görüntüsü, yapıştırılan ya da yüklenen resimlerde de çeviri resmin üstüne yazılır. <b>Resmi İndir</b> ile kaydedebilirsin.</p></details>
+    <details><summary>Telefonda canlı çalışır mı?</summary><p>Başka uygulamanın ekranını canlı çeviremez (telefon tarayıcıları buna izin vermez). Ama kamerayı kullanabilirsin: <b>Kamerayla Çevir</b>. Başka bir uygulamadaki yazı için ekran görüntüsü alıp yükle ya da siteyi ana ekrana ekleyip görüntüyü galeriden Paylaş → AnlıkÇeviri ile gönder.</p></details>
     <details><summary>Neden bazı kelimeler hatalı çıkıyor?</summary><p>Yazı okuma, küçük ve düşük kontrastlı yazılarda hata yapabilir. Sayfayı yakınlaştırmak (Ctrl +) sonucu belirgin şekilde iyileştirir.</p></details>
   </section>
 </main>
 
+<div id="kamPanel" aria-label="Kamera ile çeviri">
+  <video id="kamVideo" playsinline muted autoplay></video>
+  <canvas id="kamSonuc"></canvas>
+  <div class="kamDurum" id="kamDurum">Yazıya kamerayı tut, Çevir'e bas.</div>
+  <div class="kamBar">
+    <button id="kamCevir">Çevir</button>
+    <button id="kamYeni" class="ikincil" style="display:none">Yeni fotoğraf</button>
+    <button id="kamKapat" class="ikincil">Kapat</button>
+  </div>
+</div>
 <div id="kare" aria-label="AnlıkÇeviri küçük çeviri karesi">
   <div class="ust"><b>AnlıkÇeviri · TR</b>
     <button class="mini-btn" id="kAz">A−</button><button class="mini-btn" id="kCok">A+</button>
@@ -130,10 +158,9 @@ footer a{color:var(--acik)}
   AnlıkÇeviri · <a href="gizlilik.html">Gizlilik</a>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script>
 const $ = id => document.getElementById(id);
-const durum = t => { $("durum").textContent = t; const k = $("kareDurum"); if (k) k.textContent = t; };
+const durum = t => { $("durum").textContent = t; const k = $("kareDurum"); if (k) k.textContent = t; const kd = $("kamDurum"); if (kd) kd.textContent = t; };
 function yaz(en, tr) {
   $("en").textContent = en; $("tr").textContent = tr;
   $("kareTr").textContent = tr || "Çevrilecek metin bekleniyor..."; $("kareEn").textContent = en;
@@ -143,26 +170,35 @@ const URL_RE = /(https?:\/\/|www\.|\.com|\.org|\.net|\.app|\.io|\/\?|_source=|ca
 let worker = null, translator = null, mesgul = false, canliAkis = null;
 
 /* ---------- OCR ---------- */
+/* Tesseract.js sayfayı bekletmesin: sayfa açıldıktan sonra arka planda yüklenir */
+let tessYuk = null;
+function tesseractYukle() {
+  if (typeof Tesseract !== "undefined") return Promise.resolve();
+  if (tessYuk) return tessYuk;
+  tessYuk = new Promise((ok, hata) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    s.onload = ok;
+    s.onerror = () => { tessYuk = null; hata(new Error("Okuma motoru yüklenemedi. İnternet bağlantını kontrol et.")); };
+    document.head.appendChild(s);
+  });
+  return tessYuk;
+}
+window.addEventListener("load", () => setTimeout(() => { tesseractYukle().catch(() => {}); }, 1500));
+
 async function workerHazir() {
   if (worker) return worker;
-
-  durum("Okuma motoru yükleniyor...");
-
-  worker = await Tesseract.createWorker("eng", 1, {
-    workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
-    corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1"
-  });
-
-  await worker.setParameters({
-    tessedit_pageseg_mode: "3"
-  });
-
+  await tesseractYukle();
+  durum("Okuma motoru yükleniyor (ilk seferde birkaç saniye)...");
+  worker = await Tesseract.createWorker("eng");
+  await worker.setParameters({ tessedit_pageseg_mode: "3" });
   return worker;
 }
-function hazirlaTuval(kaynak, w, h) {
-  const ust = Math.min(50, +$("ust").value || 0), alt = Math.min(50, +$("alt").value || 0);
+
+function hazirlaTuval(kaynak, w, h, kesme = true) {
+  const ust = kesme ? Math.min(50, +$("ust").value || 0) : 0, alt = kesme ? Math.min(50, +$("alt").value || 0) : 0;
   const y0 = Math.round(h * ust / 100), y1 = Math.round(h * (100 - alt) / 100), hh = Math.max(1, y1 - y0);
-  const olcek = w < 1600 ? 1.6 : 1;
+  const olcek = w > 2200 ? 2200 / w : (w < 1600 ? 1.6 : 1);
   const c = document.createElement("canvas");
   c.width = Math.round(w * olcek); c.height = Math.round(hh * olcek);
   const x = c.getContext("2d", { willReadFrequently: true });
@@ -175,6 +211,7 @@ function hazirlaTuval(kaynak, w, h) {
   const koyu = t / (d.length / 4) < 128;
   x.filter = koyu ? "grayscale(1) invert(1)" : "grayscale(1)";
   x.drawImage(kaynak, 0, y0, w, hh, 0, 0, c.width, c.height);
+  c.olcek = olcek; c.y0 = y0;      // OCR kutularını özgün resme geri çevirmek için
   return c;
 }
 
@@ -190,19 +227,138 @@ function satirTemiz(metin, guven) {
   return true;
 }
 
-async function oku(kaynak, w, h) {
+async function oku(kaynak, w, h, kesme = true) {
   const wk = await workerHazir();
   durum("Yazı okunuyor...");
-  const { data } = await wk.recognize(hazirlaTuval(kaynak, w, h));
-  const paragraflar = [];
+  const tuval = hazirlaTuval(kaynak, w, h, kesme);
+  const { data } = await wk.recognize(tuval);
   const kaynakPar = data.paragraphs && data.paragraphs.length ? data.paragraphs
     : [{ lines: data.lines || [] }];
+  const sonuc = [], o = tuval.olcek;
+  const bitir = grup => {                 // art arda gelen temiz satırları tek blok yap
+    if (!grup.length) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const l of grup) {
+      const b = l.bbox; if (!b) continue;
+      x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1);
+    }
+    sonuc.push({
+      metin: grup.map(l => l.text.trim()).join(" "), satir: grup.length,
+      kutu: isFinite(x0) ? { x: x0 / o, y: y0 / o + tuval.y0, w: (x1 - x0) / o, h: (y1 - y0) / o } : null
+    });
+  };
   for (const p of kaynakPar) {
-    const sat = (p.lines || []).filter(l => satirTemiz(l.text, l.confidence)).map(l => l.text.trim());
-    if (sat.length) paragraflar.push(sat.join(" "));
+    const acik = {};                                   // sütun numarası -> alt alta gelen satırlar
+    for (const l of (p.lines || [])) {
+      altSatirlar(l).forEach((a, si) => {
+        if (!satirTemiz(a.text, a.confidence)) { bitir(acik[si] || []); delete acik[si]; return; }
+        const g = acik[si];
+        if (g && ayniParagraf(g[g.length - 1].bbox, a.bbox)) g.push(a);
+        else { bitir(g || []); acik[si] = [a]; }
+      });
+    }
+    Object.values(acik).forEach(g => bitir(g));
   }
-  return paragraflar;
+  return sonuc;
 }
+
+/* Yan yana duran sütunlar tek satır gibi okunabilir: aradaki geniş boşlukta ayır */
+function altSatirlar(l) {
+  const kel = (l.words || []).filter(k => k.text && k.text.trim() && k.bbox);
+  if (!kel.length) return [{ text: l.text || "", confidence: l.confidence, bbox: l.bbox }];
+  const parca = []; let cur = null;
+  for (const k of kel) {
+    const h = k.bbox.y1 - k.bbox.y0;
+    if (cur && k.bbox.x0 - cur.bbox.x1 > Math.max(2 * h, 40)) { parca.push(cur); cur = null; }
+    if (!cur) cur = { text: "", conf: [], bbox: { x0: k.bbox.x0, y0: k.bbox.y0, x1: k.bbox.x1, y1: k.bbox.y1 } };
+    cur.text += (cur.text ? " " : "") + k.text.trim(); cur.conf.push(k.confidence);
+    const b = cur.bbox;
+    b.x0 = Math.min(b.x0, k.bbox.x0); b.y0 = Math.min(b.y0, k.bbox.y0); b.x1 = Math.max(b.x1, k.bbox.x1); b.y1 = Math.max(b.y1, k.bbox.y1);
+  }
+  if (cur) parca.push(cur);
+  return parca.map(c => ({ text: c.text, confidence: c.conf.reduce((x, y) => x + y, 0) / c.conf.length, bbox: c.bbox }));
+}
+/* İki satır aynı paragrafın alt alta satırları mı? (liste maddelerini ayırmak için sıkı) */
+function ayniParagraf(a, b) {
+  const h1 = Math.max(1, a.y1 - a.y0), h2 = Math.max(1, b.y1 - b.y0), hm = Math.max(h1, h2);
+  return (b.y0 - a.y1) <= 0.9 * hm && (b.y0 - a.y0) <= 1.6 * hm && h2 / h1 >= 0.5 && h2 / h1 <= 2;
+}
+
+/* ---------- Lens: çeviriyi yazının üstüne çiz ---------- */
+function baskinRenk(x, bx, by, bw, bh) {
+  const d = x.getImageData(bx, by, Math.max(1, bw), Math.max(1, bh)).data;
+  const adim = Math.max(1, Math.floor(d.length / 4 / 4000)) * 4;
+  const kova = new Map();
+  for (let i = 0; i < d.length; i += adim) {
+    const k = ((d[i] >> 4) << 8) | ((d[i+1] >> 4) << 4) | (d[i+2] >> 4);
+    const e = kova.get(k) || [0, 0, 0, 0];
+    e[0] += d[i]; e[1] += d[i+1]; e[2] += d[i+2]; e[3]++;
+    kova.set(k, e);
+  }
+  let en = null;
+  for (const e of kova.values()) if (!en || e[3] > en[3]) en = e;
+  return en ? [en[0] / en[3], en[1] / en[3], en[2] / en[3]] : [255, 255, 255];
+}
+function sar(x, metin, maxW) {
+  const kel = metin.split(/\s+/).filter(Boolean), sat = []; let cur = "";
+  for (const k of kel) {
+    const dene = cur ? cur + " " + k : k;
+    if (x.measureText(dene).width <= maxW || !cur) cur = dene; else { sat.push(cur); cur = k; }
+  }
+  if (cur) sat.push(cur);
+  return sat;
+}
+function sigdir(x, metin, bw, bh, ilk) {
+  const yazi = f => "700 " + f + "px 'Segoe UI', system-ui, Arial, sans-serif";
+  for (let f = ilk; f >= 9; f--) {
+    x.font = yazi(f);
+    const sat = sar(x, metin, bw);
+    if (sat.length * f * 1.18 <= bh) return { f, sat };
+  }
+  x.font = yazi(9);
+  return { f: 9, sat: sar(x, metin, bw) };
+}
+function cizLens(kaynak, w, h, par, cev, hedef) {
+  const cv = hedef || $("lensTuval");
+  const s = Math.min(1, 2400 / w);                     // çok büyük fotoğrafları küçült
+  cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+  const x = cv.getContext("2d", { willReadFrequently: true });
+  x.drawImage(kaynak, 0, 0, cv.width, cv.height);
+  x.textBaseline = "top";
+  par.forEach((p, i) => {
+    if (!p.kutu || !cev[i]) return;
+    const k = p.kutu, satirH = k.h / p.satir * s;
+    const pad = Math.max(3, Math.round(satirH * 0.2));
+    const bx = Math.max(0, Math.floor(k.x * s - pad)), by = Math.max(0, Math.floor(k.y * s - pad));
+    const bw = Math.min(cv.width - bx, Math.ceil(k.w * s + pad * 2));
+    const bh = Math.min(cv.height - by, Math.ceil(k.h * s + pad * 2));
+    if (bw < 8 || bh < 6) return;
+    const [r, g, b] = baskinRenk(x, bx, by, bw, bh);
+    const koyuYazi = (0.299 * r + 0.587 * g + 0.114 * b) > 140;
+    const ilk = Math.min(72, Math.max(10, Math.round(satirH * 0.9)));
+    const { f, sat } = sigdir(x, cev[i], bw - pad * 2, bh - pad * 2, ilk);
+    const lh = f * 1.18, gerekli = sat.length * lh + pad * 2;
+    const kh = Math.min(cv.height - by, Math.max(bh, Math.ceil(gerekli)));
+    x.fillStyle = "rgba(" + Math.round(r) + "," + Math.round(g) + "," + Math.round(b) + ",1)";
+    x.fillRect(bx, by, bw, kh);
+    x.fillStyle = koyuYazi ? "#111827" : "#ffffff";
+    x.font = "700 " + f + "px 'Segoe UI', system-ui, Arial, sans-serif";
+    const ust = by + Math.max(pad, (kh - sat.length * lh) / 2);
+    sat.forEach((t, j) => x.fillText(t, bx + pad, ust + j * lh));
+  });
+  if (!hedef) {
+    $("lensKutu").style.display = "block";
+    if (!canliAkis) $("lensKutu").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+}
+$("lensGizle").onclick = () => { $("lensKutu").style.display = "none"; };
+$("lensIndir").onclick = () => {
+  $("lensTuval").toBlob(b => {
+    if (!b) return;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "anlikceviri.png";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }, "image/png");
+};
 
 /* ---------- Çeviri ---------- */
 const onbellek = new Map();
@@ -265,9 +421,10 @@ async function sunucuIsle(kaynak, w, h) {
 }
 
 /* ---------- Akış ---------- */
-async function isle(kaynak, w, h) {
+async function isle(kaynak, w, h, hedef, kesme = true) {
   if (mesgul) return;
   mesgul = true;
+  let tamam = false;
   try {
     if (sunucuVar) {
       try {
@@ -279,19 +436,23 @@ async function isle(kaynak, w, h) {
         mesgul = false; return;
       } catch (e) { sunucuVar = false; }   // sunucu yanıt vermezse tarayıcı OCR'ına geç
     }
-    if (typeof Tesseract === "undefined") throw new Error("Okuma motoru yüklenemedi. İnternet bağlantını kontrol et.");
-    const par = await oku(kaynak, w, h);
+    await tesseractYukle();
+    const par = await oku(kaynak, w, h, kesme);
     if (!par.length) { yaz("", ""); durum((canliAkis ? "CANLI · " : "") + "Okunabilir metin bulunamadı."); mesgul = false; return; }
-    $("en").textContent = par.join("\n\n");
+    const metinler = par.map(p => p.metin);
+    $("en").textContent = metinler.join("\n\n");
     durum("Çevriliyor...");
     const cev = [];
-    for (const p of par) cev.push(await cevir(p));
-    yaz(par.join("\n\n"), cev.join("\n\n"));
+    for (const m of metinler) cev.push(await cevir(m));
+    yaz(metinler.join("\n\n"), cev.join("\n\n"));
+    cizLens(kaynak, w, h, par, cev, hedef);
+    tamam = true;
     durum((canliAkis ? "CANLI · " : "") + "Çeviri tamamlandı.");
   } catch (e) {
     durum("Hata: " + (e.message || e));
   }
   mesgul = false;
+  return tamam;
 }
 
 /* ---------- Tek seferlik / resim ---------- */
@@ -320,6 +481,58 @@ $("dosya").onchange = async e => {
   e.target.value = "";
 };
 
+/* ---------- Kamera (Lens) ---------- */
+let kamAkis = null;
+function kamGoster(mod) {
+  const sonuc = mod === "sonuc";
+  $("kamVideo").style.display = sonuc ? "none" : "block";
+  $("kamSonuc").style.display = sonuc ? "block" : "none";
+  $("kamCevir").style.display = sonuc ? "none" : "";
+  $("kamYeni").style.display = sonuc ? "" : "none";
+}
+function kamKapat() {
+  if (kamAkis) kamAkis.getTracks().forEach(t => t.stop());
+  kamAkis = null; $("kamVideo").srcObject = null;
+  $("kamPanel").classList.remove("acik");
+  durum("Hazır");
+}
+$("kamBtn").onclick = async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { durum("Bu tarayıcı kamerayı desteklemiyor."); return; }
+  const motor = sunucuVar ? null : ceviriMotoru();    // modeli tıklama anında indirmeye başlat
+  try {
+    kamAkis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  } catch (e) { durum("Kamera izni verilmedi ya da kamera bulunamadı."); return; }
+  const v = $("kamVideo"); v.srcObject = kamAkis; try { await v.play(); } catch (e) {}
+  $("kamPanel").classList.add("acik"); kamGoster("video");
+  $("kamDurum").textContent = "Yazıya kamerayı tut, Çevir'e bas.";
+  tesseractYukle().catch(() => {});
+};
+$("kamCevir").onclick = async () => {
+  const v = $("kamVideo"); if (!v.videoWidth || mesgul) return;
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0);
+  const hedef = $("kamSonuc"); hedef.width = c.width; hedef.height = c.height;
+  hedef.getContext("2d").drawImage(c, 0, 0);
+  kamGoster("sonuc");
+  await isle(c, c.width, c.height, hedef, false);
+};
+$("kamYeni").onclick = () => { kamGoster("video"); $("kamDurum").textContent = "Yazıya kamerayı tut, Çevir'e bas."; };
+$("kamKapat").onclick = kamKapat;
+$("foto").onchange = async e => {                  // telefonun kendi kamera uygulaması
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.src = URL.createObjectURL(f);
+  try { await img.decode(); } catch (er) { durum("Fotoğraf açılamadı."); return; }
+  if (!sunucuVar) await ceviriMotoru();
+  await isle(img, img.naturalWidth, img.naturalHeight, null, false);
+  e.target.value = "";
+};
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $("kamBtn").style.display = "none";
+if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {   // telefonda kamera düğmeleri öne çıkar, çalışmayan ekran paylaşımı düğmeleri gizlenir
+  $("fotoBtn").style.display = "inline-block"; $("fotoBtn").classList.remove("ikincil");
+  $("kamBtn").classList.remove("ikincil"); $("kamBtn").style.order = "-2"; $("fotoBtn").style.order = "-1";
+  ["canli", "tek", "kucukBtn"].forEach(id => { $(id).style.display = "none"; });
+}
+
 /* ---------- Canlı mod ---------- */
 const kucuk = document.createElement("canvas"); kucuk.width = 64; kucuk.height = 36;
 const kctx = kucuk.getContext("2d", { willReadFrequently: true });
@@ -331,8 +544,23 @@ function parmakIzi(v) {
 }
 const fark = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]); return t / a.length; };
 
+/* Canlı Lens: paylaşılan ekran canvas'ta canlı gösterilir; ekran sabitken çeviri üstüne çizilmiş hali gösterilir */
+const komp = document.createElement("canvas");      // görüntü + çeviri (donmuş kare)
+let kompIzi = null, canliGoster = false, canliRaf = 0, canliVideo = null;
+function canliCiz() {
+  if (!canliAkis) return;
+  const v = canliVideo, cv = $("canliTuval");
+  if (v && v.videoWidth) {
+    const W = Math.min(1600, v.videoWidth), H = Math.round(v.videoHeight * W / v.videoWidth);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    cv.getContext("2d").drawImage(canliGoster && kompIzi && komp.width ? komp : v, 0, 0, W, H);
+  }
+  canliRaf = requestAnimationFrame(canliCiz);
+}
 let zamanlayici = null;
 function canliDurdur() {
+  cancelAnimationFrame(canliRaf); canliRaf = 0; canliGoster = false; kompIzi = null; canliVideo = null;
+  $("canliKutu").style.display = "none";
   clearInterval(zamanlayici); zamanlayici = null;
   if (canliAkis) canliAkis.getTracks().forEach(t => t.stop());
   canliAkis = null;
@@ -350,19 +578,26 @@ $("canli").onclick = async () => {
   canliAkis.getVideoTracks()[0].onended = canliDurdur;
   $("canli").textContent = "Canlı Çeviriyi Durdur"; $("canli").classList.add("durdur");
   durum("CANLI · Sayfayı kaydır, durunca çevrilir.");
+  canliVideo = v; kompIzi = null; canliGoster = false;
+  $("canliKutu").style.display = "block";
+  canliRaf = requestAnimationFrame(canliCiz);
   let onceki = null, bekliyor = true, durgun = 0;
   zamanlayici = setInterval(async () => {
-    if (mesgul || !canliAkis) return;
+    if (!canliAkis) return;
     const p = parmakIzi(v);
+    canliGoster = !!(kompIzi && fark(p, kompIzi) <= 3.5);   // ekran hâlâ çevrilen kareyle aynı mı?
+    if (mesgul) return;
     if (onceki && fark(p, onceki) > 3) { bekliyor = true; durgun = 0; } else durgun++;
     onceki = p;
     if (bekliyor && durgun >= 1) {
       bekliyor = false;
       const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
       c.getContext("2d").drawImage(v, 0, 0);
-      await isle(c, c.width, c.height);
+      const izi = p;
+      const ok = await isle(c, c.width, c.height, komp);
+      kompIzi = ok === true ? izi : null;
     }
-  }, 1000);
+  }, 700);
 };
 
 
@@ -436,7 +671,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 
 if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
   const u = $("uyari"); u.style.display = "block";
-  u.textContent = "Bu cihaz ekran paylaşımını desteklemiyor (telefonlarda çoğunlukla yok). Masaüstünde Chrome ya da Edge kullan ya da 'Resim Yükle' ile ekran görüntüsü çevir.";
+  u.textContent = "Bu cihaz ekran paylaşımını desteklemiyor (telefonlarda çoğunlukla yok). 'Kamerayla Çevir' ya da 'Fotoğraf Çek' ile yazıya kamerayı tut, ya da 'Ekran Görüntüsü Çevir' ile bir görüntü yükle. Canlı ekran çevirisi için masaüstünde Chrome ya da Edge kullan.";
 }
 </script>
 </body>
