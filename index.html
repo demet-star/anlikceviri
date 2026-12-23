@@ -102,6 +102,8 @@ footer a{color:var(--acik)}
     <button id="kucukBtn" class="ikincil">Küçük Kare Aç</button>
     <label class="btn ikincil">Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
     <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
+    <button id="videoBtn" class="ikincil">Video Altyazı Çevir</button>
+
   </div>
   <div class="ayar">
     <label>Üstten yok say (%) <input type="number" id="ust" value="12" min="0" max="50"></label>
@@ -686,7 +688,7 @@ $("kamKapat").onclick = kamKapat;
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $("kamBtn").style.display = "none";
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {   // telefonda kamera düğmeleri öne çıkar, çalışmayan ekran paylaşımı düğmeleri gizlenir
   $("kamBtn").classList.remove("ikincil"); $("kamBtn").style.order = "-2";
-  ["canli", "tek", "kucukBtn"].forEach(id => { $(id).style.display = "none"; });
+  ["canli", "tek", "kucukBtn","videoBtn"].forEach(id => { $(id).style.display = "none"; });
 }
 
 /* ---------- Canlı mod ---------- */
@@ -824,6 +826,78 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
     if (!sunucuVar) await ceviriMotoru(); await isle(img, img.naturalWidth, img.naturalHeight);
   } catch (e) { durum("Paylaşılan görüntü okunamadı."); }
 })();
+/* ---------- Video Altyazı Modu ---------- */
+let videoAkis = null, videoZaman = null, videoMesgul = false, sonAltyazi = "";
+let eskiUst = "12", eskiAlt = "6";
+
+function videoDurdur() {
+  clearInterval(videoZaman); videoZaman = null;
+  if (videoAkis) videoAkis.getTracks().forEach(t => t.stop());
+  videoAkis = null; videoMesgul = false; sonAltyazi = "";
+  $("ust").value = eskiUst; $("alt").value = eskiAlt; // eski kırpma ayarlarını geri yükle
+  $("videoBtn").textContent = "Video Altyazı Çevir";
+  $("videoBtn").classList.remove("durdur");
+  durum("Video altyazı çevirisi durduruldu.");
+}
+
+$("videoBtn").onclick = async () => {
+  if (videoAkis) { videoDurdur(); return; }
+  if (canliAkis) canliDurdur(); // diğer canlı mod açıksa kapat
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    durum("Bu cihaz ekran paylaşımını desteklemiyor. Masaüstünde Chrome ya da Edge kullan.");
+    return;
+  }
+  try {
+    if (!sunucuVar) await ceviriMotoru();
+    videoAkis = await navigator.mediaDevices.getDisplayMedia({ video: true });
+  } catch (e) {
+    videoAkis = null; durum("Ekran paylaşımı iptal edildi."); return;
+  }
+
+  const v = document.createElement("video");
+  v.srcObject = videoAkis; v.muted = true; await v.play();
+  videoAkis.getVideoTracks()[0].onended = videoDurdur;
+
+  // Sadece alt altyazı şeridine odaklan (hız için)
+  eskiUst = $("ust").value; eskiAlt = $("alt").value;
+  $("ust").value = "70"; $("alt").value = "4";
+
+  $("videoBtn").textContent = "Video Çevirisini Durdur";
+  $("videoBtn").classList.add("durdur");
+  durum("VİDEO · Alt şeritteki İngilizce altyazı bekleniyor...");
+
+  // Altyazıyı kolay okumak için küçük kareyi otomatik aç
+  if (!kare.classList.contains("acik") && !kare.classList.contains("pip")) {
+    $("kucukBtn").onclick();
+  }
+
+  videoZaman = setInterval(async () => {
+    if (!videoAkis || videoMesgul || !v.videoWidth) return;
+    videoMesgul = true;
+    try {
+      const c = document.createElement("canvas");
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+
+      const par = await oku(c, c.width, c.height, true);
+      const metin = par.map(p => p.metin).join(" ").trim();
+
+      // Altyazı yoksa veya bir öncekiyle aynıysa tekrar çevirme
+      if (!metin || metin === sonAltyazi) {
+        videoMesgul = false;
+        return;
+      }
+
+      sonAltyazi = metin;
+      const tr = await zamanAsimi(cevir(metin), 8000);
+      yaz(metin, tr);
+      durum("VİDEO · Altyazı çevrildi");
+    } catch (e) {
+      durum("VİDEO · " + (e.message || e));
+    }
+    videoMesgul = false;
+  }, 1500);
+};
 
 if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
   const u = $("uyari"); u.style.display = "block";
