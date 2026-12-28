@@ -83,6 +83,20 @@ summary{cursor:pointer;font-weight:600}
 #kamPanel .kamBar{display:flex;gap:10px;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:#0b1020}
 #kamPanel .kamBar button{flex:1 1 0;max-width:220px}
 @media (max-width:700px){h1{font-size:1.8rem}.bar button,.bar label.btn{flex:1 1 100%;text-align:center}}
+
+/* PDF çevirisi */
+#pdfKutu{display:none}
+#pdfKutu .cubuk{height:8px;background:#0f172a;border-radius:4px;overflow:hidden;margin:6px 0}
+#pdfIlerleme{height:100%;width:0;background:#38bdf8;transition:width .2s}
+#pdfKutu .islem{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pdfSayfa{margin-top:14px;border:1px solid #334155;border-radius:10px;overflow:hidden}
+.pdfSayfa>h3{margin:0;padding:6px 12px;font-size:13px;background:#0f172a;color:var(--soluk);font-weight:600}
+.pdfSatir{padding:10px 12px;border-top:1px solid #2a3042}
+.pdfEn{color:var(--soluk);font-size:.88em;white-space:pre-wrap;overflow-wrap:anywhere}
+.pdfTr{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pdfTr.bekle{color:#64748b;font-style:italic}.pdfTr.hata{color:#fca5a5}
+.pdfBos{padding:12px;color:#fca5a5}
+@media print{body.pdfYaz header,body.pdfYaz .bar,body.pdfYaz .ayar,body.pdfYaz .kutu:not(#pdfKutu),body.pdfYaz #durum,body.pdfYaz section.bilgi,body.pdfYaz footer,body.pdfYaz #pdfKutu .islem,body.pdfYaz #pdfKutu .cubuk,body.pdfYaz #telNot,body.pdfYaz .pdfEn,body.pdfYaz .pdfSayfa>h3{display:none!important}body.pdfYaz{background:#fff;color:#000}body.pdfYaz .kutu{background:#fff}body.pdfYaz .pdfSayfa,body.pdfYaz .pdfSatir{border:0}body.pdfYaz .pdfTr{color:#000}}
 footer{text-align:center;color:var(--soluk);font-size:14px;padding:24px 16px 40px}
 footer a{color:var(--acik)}
 </style>
@@ -101,6 +115,7 @@ footer a{color:var(--acik)}
     <button id="tek" class="ikincil">Tek Seferlik Çevir</button>
     <button id="kucukBtn" class="ikincil">Küçük Kare Aç</button>
     <label class="btn ikincil">Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
+    <label class="btn ikincil">PDF Çevir<input type="file" id="pdfDosya" accept="application/pdf,.pdf"></label>
     <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
   </div>
   <div class="ayar">
@@ -113,6 +128,11 @@ footer a{color:var(--acik)}
     <p class="ipucu">Ekran kayarken canlı görüntü görünür; durunca çeviri yazıların üstüne yazılır. Başka pencerenin gerçek ekranına çizemeyiz, bu yüzden bu kutuyu oyunun/sayfanın yanında ya da ikinci ekranda tut. Bütün ekranı paylaşıyorsan bu sayfayı paylaşılan alanın dışına koy.</p></div>
   <div class="kutu"><h2>Algılanan İngilizce metin</h2><pre id="en"></pre></div>
   <div class="kutu tr"><h2>Türkçe çeviri</h2><pre id="tr"></pre></div>
+  <div class="kutu tr" id="pdfKutu"><h2>PDF çevirisi</h2>
+    <div class="cubuk"><div id="pdfIlerleme"></div></div>
+    <div id="pdfDurum" style="color:var(--soluk);font-size:14px"></div>
+    <div class="islem"><button id="pdfDurdur" class="ikincil">Durdur</button><button id="pdfIndir" class="ikincil" disabled>Türkçe .txt indir</button><button id="pdfYazdir" class="ikincil" disabled>Yazdır / PDF kaydet</button></div>
+    <div id="pdfSonuc"></div></div>
   <div id="durum">Hazır</div>
 
   <section class="bilgi">
@@ -135,6 +155,7 @@ footer a{color:var(--acik)}
     <details><summary>Küçük kare ne işe yarar?</summary><p>Masaüstünde Chrome/Edge'de <b>Küçük Kare Aç</b> dediğinde çeviri, diğer pencerelerin üstünde duran küçük bir kareye taşınır. Oyunu ya da sayfayı büyük bırakıp çeviriyi köşede okursun. Yazı boyutunu A− / A+ ile ayarlarsın. Bu özellik yoksa kare sayfanın sağ alt köşesinde durur.</p></details>
     <details><summary>Lens modu nedir?</summary><p>Çeviriyi yazının bulunduğu yerin üstüne, resmin içine yazar (Google Lens gibi). <b>Kamerayla Çevir</b> ile yazıya kamerayı tut: görüntü sabit kalınca çeviri yazıların üstünde görünür. <b>Şimdi çevir</b>'e basarsan o an fotoğraf çekilir, çevrilir ve donuk kalır; <b>Kaydet</b> ile galeriye kaydedebilirsin. Ekran görüntüsü, yapıştırılan ya da yüklenen resimlerde de çeviri resmin üstüne yazılır. <b>Resmi İndir</b> ile kaydedebilirsin.</p></details>
     <details><summary>Telefonda canlı çalışır mı?</summary><p>Başka uygulamanın ekranını canlı çeviremez (telefon tarayıcıları buna izin vermez). Ama kamerayı kullanabilirsin: <b>Kamerayla Çevir</b>. Başka bir uygulamadaki yazı için ekran görüntüsü alıp yükle ya da siteyi ana ekrana ekleyip görüntüyü galeriden Paylaş → AnlıkÇeviri ile gönder.</p></details>
+    <details><summary>PDF çevirisi nasıl çalışır?</summary><p><b>PDF Çevir</b> düğmesine basıp İngilizce bir PDF seç. Dosya cihazından çıkmaz; metin tarayıcında okunur, sadece metin parçaları çeviri servisine gider. Sonuç sayfa sayfa, İngilizce ve Türkçe alt alta gelir; <b>.txt indir</b> ya da <b>Yazdır / PDF kaydet</b> ile saklayabilirsin. Telefonda da çalışır. Taranmış (resim) PDF'lerde metin olmadığı için okunamaz.</p></details>
     <details><summary>Neden bazı kelimeler hatalı çıkıyor?</summary><p>Yazı okuma, küçük ve düşük kontrastlı yazılarda hata yapabilir. Sayfayı yakınlaştırmak (Ctrl +) sonucu belirgin şekilde iyileştirir.</p></details>
   </section>
 </main>
@@ -808,6 +829,54 @@ document.addEventListener("paste", e => {
   e.preventDefault();
   if (n === "drop") { const f = [...e.dataTransfer.files].find(x => x.type.startsWith("image/")); if (f) blobIsle(f); }
 }));
+
+/* ---------- PDF çevirisi (aynı çeviri motoru: yerel Chrome çevirisi → MyMemory → Google) ---------- */
+let pdfDurdur = false, pdfCalisiyor = false, pdfTxt = [];
+function pdfOge(sinif, metin) { const d = document.createElement("div"); d.className = sinif; d.textContent = metin; return d; }
+function pdfButonlar(calisiyor) { $("pdfDurdur").disabled = !calisiyor; $("pdfIndir").disabled = calisiyor || !pdfTxt.length; $("pdfYazdir").disabled = calisiyor || !pdfTxt.length; }
+async function pdfIsle(dosya) {
+  if (pdfCalisiyor) return;
+  pdfCalisiyor = true; pdfDurdur = false; pdfTxt = [];
+  const kutu = $("pdfKutu"), sonuc = $("pdfSonuc"), dm = t => { $("pdfDurum").textContent = t; durum(t); };
+  kutu.style.display = "block"; sonuc.textContent = ""; $("pdfIlerleme").style.width = "0"; pdfButonlar(true);
+  kutu.scrollIntoView({ behavior: "smooth", block: "start" });
+  try {
+    dm("PDF açılıyor…");
+    const { pdfAc } = await import("./pdf-oku.js");
+    const pdf = await pdfAc(dosya);
+    await ceviriMotoru();
+    let metinVar = false;
+    for (let n = 1; n <= pdf.sayfaSayisi && !pdfDurdur; n++) {
+      dm("Sayfa " + n + " / " + pdf.sayfaSayisi + " çevriliyor…");
+      const sec = document.createElement("div"); sec.className = "pdfSayfa";
+      const b = document.createElement("h3"); b.textContent = "Sayfa " + n; sec.appendChild(b); sonuc.appendChild(sec);
+      const par = await pdf.paragraflar(n);
+      if (!par.length) sec.appendChild(pdfOge("pdfBos", "Bu sayfada okunabilir metin yok (taranmış resim olabilir)."));
+      else metinVar = true;
+      const trH = par.map(p => { const s = document.createElement("div"); s.className = "pdfSatir"; const t = pdfOge("pdfTr bekle", "çevriliyor…"); s.append(pdfOge("pdfEn", p), t); sec.appendChild(s); return t; });
+      const cev = new Array(par.length).fill(""); let sira = 0;
+      await Promise.all(Array.from({ length: Math.min(3, par.length) }, async () => {
+        while (!pdfDurdur) {
+          const i = sira++; if (i >= par.length) return;
+          let t = null; try { t = await zamanAsimi(cevir(par[i]), 15000); } catch (e) {}
+          trH[i].className = t ? "pdfTr" : "pdfTr hata"; trH[i].textContent = t || "(çevrilemedi, biraz sonra tekrar dene)"; cev[i] = t || par[i];
+        }
+      }));
+      pdfTxt.push("--- Sayfa " + n + " ---\n\n" + cev.filter(Boolean).join("\n\n"));
+      $("pdfIlerleme").style.width = Math.round(n / pdf.sayfaSayisi * 100) + "%";
+    }
+    dm(pdfDurdur ? "Durduruldu." : metinVar ? "Bitti. " + pdf.sayfaSayisi + " sayfa çevrildi." : "Bu PDF'de okunabilir metin bulunamadı (taranmış olabilir).");
+  } catch (e) { dm("PDF açılamadı: " + (e && e.message || e)); }
+  pdfCalisiyor = false; pdfButonlar(false);
+}
+$("pdfDosya").onchange = e => { const f = e.target.files[0]; if (f) pdfIsle(f); e.target.value = ""; };
+$("pdfDurdur").onclick = () => { pdfDurdur = true; };
+$("pdfYazdir").onclick = () => { document.body.classList.add("pdfYaz"); window.print(); setTimeout(() => document.body.classList.remove("pdfYaz"), 500); };
+$("pdfIndir").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + pdfTxt.join("\n\n")], { type: "text/plain;charset=utf-8" }));
+  a.download = "ceviri-tr.txt"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+document.addEventListener("drop", e => { const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find(x => x.type === "application/pdf"); if (f) pdfIsle(f); });
 
 /* ---------- Telefon / PWA ---------- */
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) $("telNot").style.display = "block";
