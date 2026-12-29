@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>AnlıkÇeviri konuşma motoru</title></head>
+<body>
+<script type="module">
+// AnlıkÇeviri eklentisinin gizli sayfası, bu sayfayı çerçeve içinde açar ve ses parçalarını buraya yollar.
+// Konuşma tanıma tarayıcıda çalışır (Whisper), ses hiçbir yere gönderilmez.
+import { modelHazirla, parcaCevir } from "./ses-cevir.js";
+const ust = window.parent;
+const yolla = o => { try { ust.postMessage(o, "*"); } catch (e) {} };
+addEventListener("message", async e => {
+  if (e.source !== ust) return;
+  const d = e.data || {};
+  if (d.tip === "hazirla") {
+    try { await modelHazirla(m => yolla({ tip: "ilerleme", m })); yolla({ tip: "hazir" }); }
+    catch (err) { yolla({ tip: "hata", m: String(err && err.message || err) }); }
+  } else if (d.tip === "parca") {
+    try {
+      const i16 = new Int16Array(d.pcm), f = new Float32Array(i16.length);
+      for (let i = 0; i < i16.length; i++) f[i] = i16[i] / 32768;
+      yolla({ tip: "metin", id: d.id, metin: await parcaCevir(f) });
+    } catch (err) { yolla({ tip: "metin", id: d.id, metin: "", hata: String(err && err.message || err) }); }
+  }
+});
+yolla({ tip: "yuklendi" });
+</script>
+</body></html>
