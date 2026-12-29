@@ -1,3 +1,0 @@
-﻿# anlikceviri
-# anlikceviri
-bu ürün sayfayı anlık olarak tanıyıp çeviri yapar . yani sizi ekran görüntüsü alıp çeviriyi açıp oraya atmanın üç adımlık zahmetinden kurtatrır. isteyen herkes kullanabilir
