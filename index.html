@@ -114,10 +114,12 @@ footer a{color:var(--acik)}
     <button id="canli">Canlı Çeviriyi Başlat</button>
     <button id="tek" class="ikincil">Tek Seferlik Çevir</button>
     <button id="kucukBtn" class="ikincil">Küçük Kare Aç</button>
-    <label class="btn ikincil">Foto / Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
-    <label class="btn ikincil">PDF Çevir<input type="file" id="pdfDosya" accept="application/pdf,.pdf"></label>
-    <label class="btn ikincil">Dosya Seç: Foto · Video · Ses · PDF<input type="file" id="sesDosya" accept="image/*,video/*,audio/*,application/pdf,.pdf"></label>
+    <label class="btn ikincil masa" id="etFoto">Foto / Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
+    <label class="btn ikincil masa" id="etPdf">PDF Çevir<input type="file" id="pdfDosya" accept="application/pdf,.pdf"></label>
+    <label class="btn ikincil masa" id="etDosyaSec">Dosya Seç: Foto · Video · Ses · PDF<input type="file" id="sesDosya" accept="image/*,video/*,audio/*,application/pdf,.pdf"></label>
     <label class="btn ikincil" id="videoCekEt" style="display:none">Video Seç / Çek ve Çevir<input type="file" id="videoCek" accept="video/*"></label>
+    <label class="btn ikincil" id="fotoVideoEt" style="display:none">Foto / Video Çek-Seç Çevir<input type="file" id="fotoVideo" accept="image/*,video/*"></label>
+    <label class="btn ikincil" id="dosyaCevirEt" style="display:none">Dosya Çevir<input type="file" id="dosyaCevir" accept="image/*,video/*,audio/*,application/pdf,.pdf"></label>
     <button id="sesCanli" class="ikincil">Canlı Ses Çevir (sekme sesi)</button>
     <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
   </div>
@@ -718,7 +720,8 @@ if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $("kamBtn")
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {   // telefonda kamera düğmeleri öne çıkar, çalışmayan ekran paylaşımı düğmeleri gizlenir
   $("kamBtn").classList.remove("ikincil"); $("kamBtn").style.order = "-2";
   ["canli", "tek", "kucukBtn", "sesCanli"].forEach(id => { $(id).style.display = "none"; });
-  $("videoCekEt").style.display = "";
+  ["etFoto", "etPdf", "etDosyaSec"].forEach(id => { $(id).style.display = "none"; });     // telefonda iki tek düğme: Foto/Video ve Dosya
+  $("fotoVideoEt").style.display = ""; $("dosyaCevirEt").style.display = "";
 }
 
 /* ---------- Canlı mod ---------- */
@@ -922,6 +925,8 @@ async function dosyaYonlendir(f) {
   sesDosyaIsle(f);
 }
 $("sesDosya").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) dosyaYonlendir(f); };
+$("fotoVideo").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) dosyaYonlendir(f); };       // foto/ekran görüntüsü/video: çek ya da seç
+$("dosyaCevir").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) dosyaYonlendir(f); };       // PDF, ses, foto, video
 $("videoCek").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) sesDosyaIsle(f); };
 async function sesDosyaIsle(f) {
   if (!sesBaslangic()) return;
