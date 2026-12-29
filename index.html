@@ -103,6 +103,8 @@ footer a{color:var(--acik)}
     <label class="btn ikincil">Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
     <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
     <button id="videoBtn" class="ikincil">Video Altyazı Çevir</button>
+    <button id="sesBtn" class="ikincil">Film/Video Sesi Çevir (Whisper)</button>
+
 
   </div>
   <div class="ayar">
@@ -688,7 +690,7 @@ $("kamKapat").onclick = kamKapat;
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $("kamBtn").style.display = "none";
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {   // telefonda kamera düğmeleri öne çıkar, çalışmayan ekran paylaşımı düğmeleri gizlenir
   $("kamBtn").classList.remove("ikincil"); $("kamBtn").style.order = "-2";
-  ["canli", "tek", "kucukBtn","videoBtn"].forEach(id => { $(id).style.display = "none"; });
+  ["canli", "tek", "kucukBtn","videoBtn","sesBtn"].forEach(id => { $(id).style.display = "none"; });
 }
 
 /* ---------- Canlı mod ---------- */
@@ -727,6 +729,127 @@ function canliDurdur() {
 }
 $("canli").onclick = async () => {
   if (canliAkis) { canliDurdur(); return; }
+  /* ---------- Tarayıcı İçi Film/Video Sesi Çeviri (Whisper + Sekme Sesi) ---------- */
+let whisperPipe = null, sesAkis = null, sesCtx = null, sesIslemci = null;
+let sesAktif = false, sesTampon = [], sonWhisperMetin = "", whisperMesgul = false;
+const WHISPER_ORNEK_HIZI = 16000;
+const PARCA_SURESI_SN = 3.5; // Her 3.5 saniyelik sesi birleştirip metne dök
+
+async function whisperHazir() {
+  if (whisperPipe) return whisperPipe;
+  durum("Whisper ses modeli yükleniyor (ilk seferde ~40 MB iner, lütfen bekle)...");
+  const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+  env.allowLocalModels = false;
+  whisperPipe = await pipeline("automatic-speech-recognition", "Xenova/whisper-tiny.en", {
+    progress_callback: (p) => {
+      if (p.status === "progress" && p.progress) {
+        durum(`Whisper modeli iniyor: %${Math.round(p.progress)}`);
+      }
+    }
+  });
+  return whisperPipe;
+}
+
+function sesDurdur() {
+  sesAktif = false;
+  if (sesIslemci) { try { sesIslemci.disconnect(); } catch (e) {} sesIslemci = null; }
+  if (sesCtx) { try { sesCtx.close(); } catch (e) {} sesCtx = null; }
+  if (sesAkis) { sesAkis.getTracks().forEach(t => t.stop()); sesAkis = null; }
+  sesTampon = []; whisperMesgul = false; sonWhisperMetin = "";
+  $("sesBtn").textContent = "Film/Video Sesi Çevir (Whisper)";
+  $("sesBtn").classList.remove("durdur");
+  durum("Ses çevirisi durduruldu.");
+}
+
+$("sesBtn").onclick = async () => {
+  if (sesAktif) { sesDurdur(); return; }
+  if (canliAkis) canliDurdur();
+  if (typeof videoAkis !== "undefined" && videoAkis) videoDurdur();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    durum("Bu cihaz sekme sesi yakalamayı desteklemiyor. Masaüstünde Chrome ya da Edge kullan.");
+    return;
+  }
+
+  try {
+    // Ses yakalamak için audio: true zorunlu
+    sesAkis = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+  } catch (e) {
+    sesAkis = null; durum("Ekran/ses paylaşımı iptal edildi."); return;
+  }
+
+  const sesIzleri = sesAkis.getAudioTracks();
+  if (!sesIzleri.length) {
+    sesDurdur();
+    durum("Ses bulunamadı! Paylaşırken 'Sekme sesini paylaş' kutusunu işaretlemelisin.");
+    return;
+  }
+
+  sesIzleri[0].onended = sesDurdur;
+  $("sesBtn").textContent = "Ses Çevirisini Durdur";
+  $("sesBtn").classList.add("durdur");
+
+  try {
+    if (!sunucuVar) await ceviriMotoru();
+    await whisperHazir();
+  } catch (e) {
+    durum("Model yükleme hatası: " + (e.message || e));
+    sesDurdur();
+    return;
+  }
+
+  // Altyazıyı film izlerken görmek için Küçük Kareyi aç
+  if (!kare.classList.contains("acik") && !kare.classList.contains("pip")) {
+    $("kucukBtn").onclick();
+  }
+
+  sesAktif = true;
+  durum("SES · Film/video sesi dinleniyor (Dış ses kapalı olsa da çalışır)...");
+
+  // Sesi Whisper'ın istediği 16 kHz mono formata çevir
+  sesCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: WHISPER_ORNEK_HIZI });
+  const kaynak = sesCtx.createMediaStreamSource(new MediaStream([sesIzleri[0]]));
+  sesIslemci = sesCtx.createScriptProcessor(4096, 1, 1);
+
+  sesIslemci.onaudioprocess = async (e) => {
+    if (!sesAktif) return;
+    const kanal = e.inputBuffer.getChannelData(0);
+    // Sessizliği atlamak için kopyala
+    sesTampon.push(new Float32Array(kanal));
+
+    const toplamOrnek = sesTampon.reduce((a, b) => a + b.length, 0);
+    if (toplamOrnek >= WHISPER_ORNEK_HIZI * PARCA_SURESI_SN && !whisperMesgul) {
+      const birlesik = new Float32Array(toplamOrnek);
+      let ofset = 0;
+      for (const parca of sesTampon) { birlesik.set(parca, ofset); ofset += parca.length; }
+      sesTampon = [];
+
+      // Ortam tamamen sessizse Whisper'ı boşuna yorma
+      let enerji = 0;
+      for (let i = 0; i < birlesik.length; i += 10) enerji += Math.abs(birlesik[i]);
+      if (enerji / (birlesik.length / 10) < 0.008) return;
+
+      whisperMesgul = true;
+      try {
+        const sonuc = await whisperPipe(birlesik);
+        const metin = (sonuc && sonuc.text ? sonuc.text : "").trim();
+        // Whisper'ın sessizlikte ürettiği tipik boş etiketleri filtrele
+        if (metin && metin.length > 2 && !/^\[.*\]$|^\(.*\)$/.test(metin) && metin !== sonWhisperMetin) {
+          sonWhisperMetin = metin;
+          const tr = await zamanAsimi(cevir(metin), 8000);
+          yaz(metin, tr);
+          durum("SES · Altyazı çevrildi");
+        }
+      } catch (err) {
+        durum("SES · " + (err.message || err));
+      }
+      whisperMesgul = false;
+    }
+  };
+
+  kaynak.connect(sesIslemci);
+  sesIslemci.connect(sesCtx.destination);
+};
+
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { durum("Bu cihaz ekran paylaşımını desteklemiyor. Masaüstünde Chrome ya da Edge kullan."); return; }
   try {
     if (!sunucuVar) await ceviriMotoru();            // kullanıcı tıklamasıyla model indirmeyi başlatır
