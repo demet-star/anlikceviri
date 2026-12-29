@@ -114,9 +114,10 @@ footer a{color:var(--acik)}
     <button id="canli">Canlı Çeviriyi Başlat</button>
     <button id="tek" class="ikincil">Tek Seferlik Çevir</button>
     <button id="kucukBtn" class="ikincil">Küçük Kare Aç</button>
-    <label class="btn ikincil">Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
+    <label class="btn ikincil">Foto / Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
     <label class="btn ikincil">PDF Çevir<input type="file" id="pdfDosya" accept="application/pdf,.pdf"></label>
-    <label class="btn ikincil">Video/Ses Dosyası Çevir<input type="file" id="sesDosya" accept="video/*,audio/*"></label>
+    <label class="btn ikincil">Dosya Seç: Foto · Video · Ses · PDF<input type="file" id="sesDosya" accept="image/*,video/*,audio/*,application/pdf,.pdf"></label>
+    <label class="btn ikincil" id="videoCekEt" style="display:none">Video Çek ve Çevir<input type="file" id="videoCek" accept="video/*" capture="environment"></label>
     <button id="sesCanli" class="ikincil">Canlı Ses Çevir (sekme sesi)</button>
     <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
   </div>
@@ -717,6 +718,7 @@ if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $("kamBtn")
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {   // telefonda kamera düğmeleri öne çıkar, çalışmayan ekran paylaşımı düğmeleri gizlenir
   $("kamBtn").classList.remove("ikincil"); $("kamBtn").style.order = "-2";
   ["canli", "tek", "kucukBtn", "sesCanli"].forEach(id => { $(id).style.display = "none"; });
+  $("videoCekEt").style.display = "";
 }
 
 /* ---------- Canlı mod ---------- */
@@ -907,8 +909,22 @@ function sesBaslangic() {
   return true;
 }
 function sesBitis(m) { sesCalisiyor = false; $("sesDur").disabled = true; if (m) sesDm(m); }
-$("sesDosya").onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ""; if (!f || !sesBaslangic()) return;
+function sesTur(f) {
+  const t = (f.type || "").toLowerCase(), ad = (f.name || "").toLowerCase();
+  if (t.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|heic)$/.test(ad)) return "resim";
+  if (t === "application/pdf" || /\.pdf$/.test(ad)) return "pdf";
+  return "ses";
+}
+async function dosyaYonlendir(f) {
+  const tur = sesTur(f);
+  if (tur === "resim") { await blobIsle(f); return; }       // foto/ekran görüntüsü: yazıyı okuyup çeviriyi üstüne çizer
+  if (tur === "pdf") { pdfIsle(f); return; }
+  sesDosyaIsle(f);
+}
+$("sesDosya").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) dosyaYonlendir(f); };
+$("videoCek").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) sesDosyaIsle(f); };
+async function sesDosyaIsle(f) {
+  if (!sesBaslangic()) return;
   try {
     const m = await import("./ses-cevir.js");
     await ceviriMotoru();
@@ -918,7 +934,7 @@ $("sesDosya").onchange = async e => {
     await m.dosyaYaz(ses, sesSatir, p => { $("sesIlerleme").style.width = Math.round(p * 100) + "%"; sesDm("Konuşma tanınıyor ve çevriliyor… %" + Math.round(p * 100)); }, () => sesDurdurBayrak);
     sesBitis(sesDurdurBayrak ? "Durduruldu." : "Bitti.");
   } catch (err) { sesBitis("Ses çevrilemedi: " + (err && err.message || err) + " (Dosya biçimi desteklenmiyor olabilir; MP4, MP3, WAV, WEBM dene.)"); }
-};
+}
 $("sesCanli").onclick = async () => {
   if (sesCalisiyor && sesDurFn) { sesDurFn(); sesDurFn = null; sesBitis("Canlı ses çevirisi durduruldu."); $("sesCanli").textContent = "Canlı Ses Çevir (sekme sesi)"; return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { durum("Bu cihaz ekran/sekme sesi paylaşımını desteklemiyor. Masaüstünde Chrome ya da Edge kullan, ya da 'Video/Ses Dosyası Çevir'i dene."); return; }
