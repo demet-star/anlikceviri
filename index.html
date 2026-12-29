@@ -451,8 +451,9 @@ function kaliciYaz() {
 let mmSinir = 0;
 try { mmSinir = +localStorage.getItem("ac_mm_sinir") || 0; } catch (e) {}
 
+const MM_EPOSTA = "";       // İSTEĞE BAĞLI: e-posta adresini yaz, MyMemory günlük sınırı 5.000 → 50.000 karaktere çıkar
 async function mymemoryCevir(q) {
-  const r = await fetch("https://api.mymemory.translated.net/get?langpair=en|tr&q=" + encodeURIComponent(q));
+  const r = await fetch("https://api.mymemory.translated.net/get?langpair=en|tr&q=" + encodeURIComponent(q) + (MM_EPOSTA ? "&de=" + encodeURIComponent(MM_EPOSTA) : ""));
   const j = await r.json();
   const t = j && j.responseData && j.responseData.translatedText;
   if (!t || j.responseStatus == 429 || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) throw new Error("sinir");
