@@ -116,6 +116,8 @@ footer a{color:var(--acik)}
     <button id="kucukBtn" class="ikincil">Küçük Kare Aç</button>
     <label class="btn ikincil">Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
     <label class="btn ikincil">PDF Çevir<input type="file" id="pdfDosya" accept="application/pdf,.pdf"></label>
+    <label class="btn ikincil">Video/Ses Dosyası Çevir<input type="file" id="sesDosya" accept="video/*,audio/*"></label>
+    <button id="sesCanli" class="ikincil">Canlı Ses Çevir (sekme sesi)</button>
     <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
   </div>
   <div class="ayar">
@@ -133,6 +135,11 @@ footer a{color:var(--acik)}
     <div id="pdfDurum" style="color:var(--soluk);font-size:14px"></div>
     <div class="islem"><button id="pdfDurdur" class="ikincil">Durdur</button><button id="pdfIndir" class="ikincil" disabled>Türkçe .txt indir</button><button id="pdfYazdir" class="ikincil" disabled>Yazdır / PDF kaydet</button></div>
     <div id="pdfSonuc"></div></div>
+  <div class="kutu tr" id="sesKutu" style="display:none"><h2>Ses çevirisi (konuşma tanıma tarayıcında çalışır)</h2>
+    <div class="cubuk"><div id="sesIlerleme" style="height:100%;width:0;background:#38bdf8;transition:width .2s"></div></div>
+    <div id="sesDurum" style="color:var(--soluk);font-size:14px"></div>
+    <div class="islem"><button id="sesDur" class="ikincil">Durdur</button><button id="sesIndir" class="ikincil" disabled>Türkçe .txt indir</button></div>
+    <div id="sesSonuc"></div></div>
   <div id="durum">Hazır</div>
 
   <section class="bilgi">
@@ -155,6 +162,7 @@ footer a{color:var(--acik)}
     <details><summary>Küçük kare ne işe yarar?</summary><p>Masaüstünde Chrome/Edge'de <b>Küçük Kare Aç</b> dediğinde çeviri, diğer pencerelerin üstünde duran küçük bir kareye taşınır. Oyunu ya da sayfayı büyük bırakıp çeviriyi köşede okursun. Yazı boyutunu A− / A+ ile ayarlarsın. Bu özellik yoksa kare sayfanın sağ alt köşesinde durur.</p></details>
     <details><summary>Lens modu nedir?</summary><p>Çeviriyi yazının bulunduğu yerin üstüne, resmin içine yazar (Google Lens gibi). <b>Kamerayla Çevir</b> ile yazıya kamerayı tut: görüntü sabit kalınca çeviri yazıların üstünde görünür. <b>Şimdi çevir</b>'e basarsan o an fotoğraf çekilir, çevrilir ve donuk kalır; <b>Kaydet</b> ile galeriye kaydedebilirsin. Ekran görüntüsü, yapıştırılan ya da yüklenen resimlerde de çeviri resmin üstüne yazılır. <b>Resmi İndir</b> ile kaydedebilirsin.</p></details>
     <details><summary>Telefonda canlı çalışır mı?</summary><p>Başka uygulamanın ekranını canlı çeviremez (telefon tarayıcıları buna izin vermez). Ama kamerayı kullanabilirsin: <b>Kamerayla Çevir</b>. Başka bir uygulamadaki yazı için ekran görüntüsü alıp yükle ya da siteyi ana ekrana ekleyip görüntüyü galeriden Paylaş → AnlıkÇeviri ile gönder.</p></details>
+    <details><summary>Videodaki konuşmayı nasıl çevirebilirim? (kurulum yok)</summary><p><b>Video/Ses Dosyası Çevir</b> ile bir video ya da ses dosyası seç; konuşma tarayıcında yazıya çevrilip Türkçeye çevrilir. Bilgisayarda <b>Canlı Ses Çevir</b> ile bir sekmeyi paylaşıp "Sekme sesini de paylaş"ı işaretlersen oynayan videonun konuşması birkaç saniye gecikmeyle çevrilir. Konuşma tanıma modeli (~40 MB) ilk seferde iner; ses cihazından çıkmaz. Sadece İngilizce konuşma için ve yeni bir özelliktir, yavaş bilgisayarlarda gecikme artabilir.</p></details>
     <details><summary>PDF çevirisi nasıl çalışır?</summary><p><b>PDF Çevir</b> düğmesine basıp İngilizce bir PDF seç. Dosya cihazından çıkmaz; metin tarayıcında okunur, sadece metin parçaları çeviri servisine gider. Sonuç sayfa sayfa, İngilizce ve Türkçe alt alta gelir; <b>.txt indir</b> ya da <b>Yazdır / PDF kaydet</b> ile saklayabilirsin. Telefonda da çalışır. Taranmış (resim) PDF'lerde metin olmadığı için okunamaz.</p></details>
     <details><summary>Neden bazı kelimeler hatalı çıkıyor?</summary><p>Yazı okuma, küçük ve düşük kontrastlı yazılarda hata yapabilir. Sayfayı yakınlaştırmak (Ctrl +) sonucu belirgin şekilde iyileştirir.</p></details>
   </section>
@@ -708,7 +716,7 @@ $("kamKapat").onclick = kamKapat;
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $("kamBtn").style.display = "none";
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {   // telefonda kamera düğmeleri öne çıkar, çalışmayan ekran paylaşımı düğmeleri gizlenir
   $("kamBtn").classList.remove("ikincil"); $("kamBtn").style.order = "-2";
-  ["canli", "tek", "kucukBtn"].forEach(id => { $(id).style.display = "none"; });
+  ["canli", "tek", "kucukBtn", "sesCanli"].forEach(id => { $(id).style.display = "none"; });
 }
 
 /* ---------- Canlı mod ---------- */
@@ -878,6 +886,59 @@ $("pdfIndir").onclick = () => {
   a.download = "ceviri-tr.txt"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 };
 document.addEventListener("drop", e => { const f = [...(e.dataTransfer ? e.dataTransfer.files : [])].find(x => x.type === "application/pdf"); if (f) pdfIsle(f); });
+
+/* ---------- Ses/video çevirisi: Whisper tarayıcının içinde (kurulum yok) ---------- */
+let sesDurdurBayrak = false, sesCalisiyor = false, sesTxt = [], sesDurFn = null;
+const sesDm = t => { $("sesDurum").textContent = t; durum(t); };
+function sesZaman(sn) { sn = Math.round(sn); return String(Math.floor(sn / 60)).padStart(2, "0") + ":" + String(sn % 60).padStart(2, "0"); }
+async function sesSatir(sn, en) {
+  const sat = document.createElement("div"); sat.className = "pdfSatir";
+  const tr = pdfOge("pdfTr bekle", "çevriliyor…"); sat.append(pdfOge("pdfEn", "[" + sesZaman(sn) + "] " + en), tr);
+  const kap = $("sesSonuc"); kap.insertBefore(sat, kap.firstChild);
+  let t = null; try { t = await zamanAsimi(cevir(en), 15000); } catch (e) {}
+  tr.className = t ? "pdfTr" : "pdfTr hata"; tr.textContent = t || "(çevrilemedi)";
+  yaz(en, t || ""); sesTxt.push("[" + sesZaman(sn) + "] " + en + "\n" + (t || "")); $("sesIndir").disabled = false;
+}
+function sesBaslangic() {
+  if (sesCalisiyor) return false;
+  sesCalisiyor = true; sesDurdurBayrak = false; sesTxt = []; sesDurFn = null;
+  $("sesKutu").style.display = "block"; $("sesSonuc").textContent = ""; $("sesIlerleme").style.width = "0"; $("sesIndir").disabled = true; $("sesDur").disabled = false;
+  $("sesKutu").scrollIntoView({ behavior: "smooth", block: "start" });
+  return true;
+}
+function sesBitis(m) { sesCalisiyor = false; $("sesDur").disabled = true; if (m) sesDm(m); }
+$("sesDosya").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !sesBaslangic()) return;
+  try {
+    const m = await import("./ses-cevir.js");
+    await ceviriMotoru();
+    sesDm("Ses dosyadan okunuyor…");
+    const ses = await m.dosyaSesi(f);
+    sesDm("Konuşma tanınıyor…");
+    await m.dosyaYaz(ses, sesSatir, p => { $("sesIlerleme").style.width = Math.round(p * 100) + "%"; sesDm("Konuşma tanınıyor ve çevriliyor… %" + Math.round(p * 100)); }, () => sesDurdurBayrak);
+    sesBitis(sesDurdurBayrak ? "Durduruldu." : "Bitti.");
+  } catch (err) { sesBitis("Ses çevrilemedi: " + (err && err.message || err) + " (Dosya biçimi desteklenmiyor olabilir; MP4, MP3, WAV, WEBM dene.)"); }
+};
+$("sesCanli").onclick = async () => {
+  if (sesCalisiyor && sesDurFn) { sesDurFn(); sesDurFn = null; sesBitis("Canlı ses çevirisi durduruldu."); $("sesCanli").textContent = "Canlı Ses Çevir (sekme sesi)"; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { durum("Bu cihaz ekran/sekme sesi paylaşımını desteklemiyor. Masaüstünde Chrome ya da Edge kullan, ya da 'Video/Ses Dosyası Çevir'i dene."); return; }
+  if (!sesBaslangic()) return;
+  try {
+    const m = await import("./ses-cevir.js");
+    await ceviriMotoru();
+    sesDm("Çevirmek istediğin videonun sekmesini seç ve 'Sekme sesini de paylaş' kutusunu işaretle.");
+    const akis = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    sesDm("Model hazırlanıyor…"); await m.modelHazirla(sesDm);
+    sesDurFn = m.canliBaslat(akis, sesSatir, sesDm);
+    akis.getVideoTracks()[0].onended = () => { if (sesDurFn) { sesDurFn(); sesDurFn = null; sesBitis("Paylaşım bitti."); $("sesCanli").textContent = "Canlı Ses Çevir (sekme sesi)"; } };
+    $("sesCanli").textContent = "Canlı Ses Çeviriyi Durdur"; sesDm("CANLI · Konuşma dinleniyor, birkaç saniye gecikmeyle çevrilir.");
+  } catch (err) { sesBitis("Başlatılamadı: " + (err && err.message || err)); }
+};
+$("sesDur").onclick = () => { sesDurdurBayrak = true; if (sesDurFn) { sesDurFn(); sesDurFn = null; sesBitis("Durduruldu."); $("sesCanli").textContent = "Canlı Ses Çevir (sekme sesi)"; } };
+$("sesIndir").onclick = () => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + sesTxt.join("\n\n")], { type: "text/plain;charset=utf-8" }));
+  a.download = "ses-ceviri-tr.txt"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
 
 /* ---------- Telefon / PWA ---------- */
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) $("telNot").style.display = "block";
