@@ -84,6 +84,12 @@ summary{cursor:pointer;font-weight:600}
 #kamPanel .kamBar button{flex:1 1 0;max-width:220px}
 @media (max-width:700px){h1{font-size:1.8rem}.bar button,.bar label.btn{flex:1 1 100%;text-align:center}}
 
+.menuKap{position:relative}
+#dosyaMenu{display:none;position:absolute;left:0;top:calc(100% + 6px);min-width:260px;background:#1f2937;border:1px solid #334155;border-radius:10px;padding:6px;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#dosyaMenu.acik{display:block}
+.menuOge{display:block;width:100%;text-align:left;background:transparent;color:#e5e7eb;border:0;border-radius:8px;padding:10px 12px;font-size:15px;font-weight:500;cursor:pointer;font-family:inherit}
+.menuOge:hover{background:#334155;filter:none}
+@media (max-width:700px){.menuKap{flex:1 1 100%}.menuKap>button{width:100%}#dosyaMenu{position:static;margin-top:6px}}
 /* PDF çevirisi */
 #pdfKutu{display:none}
 #pdfKutu .cubuk{height:8px;background:#0f172a;border-radius:4px;overflow:hidden;margin:6px 0}
@@ -114,12 +120,16 @@ footer a{color:var(--acik)}
     <button id="canli">Canlı Çeviriyi Başlat</button>
     <button id="tek" class="ikincil">Tek Seferlik Çevir</button>
     <button id="kucukBtn" class="ikincil">Küçük Kare Aç</button>
-    <label class="btn ikincil">Foto / Ekran Görüntüsü Çevir<input type="file" id="dosya" accept="image/*"></label>
-    <label class="btn ikincil">PDF Çevir<input type="file" id="pdfDosya" accept="application/pdf,.pdf"></label>
-    <label class="btn ikincil">Dosya Seç: Foto · Video · Ses · PDF<input type="file" id="sesDosya" accept="image/*,video/*,audio/*,application/pdf,.pdf"></label>
-    <label class="btn ikincil" id="videoCekEt" style="display:none">Video Çek ve Çevir<input type="file" id="videoCek" accept="video/*" capture="environment"></label>
-    <button id="sesCanli" class="ikincil">Canlı Ses Çevir (sekme sesi)</button>
-    <button id="kamBtn" class="ikincil">Kamerayla Çevir (Lens)</button>
+    <div class="menuKap">
+      <button id="dosyaMenuBtn" class="ikincil" aria-haspopup="true" aria-expanded="false">Dosya / Kamera ile Çevir ▾</button>
+      <div id="dosyaMenu" role="menu">
+        <label class="menuOge">Dosya seç (foto, video, ses, PDF)<input type="file" id="sesDosya" accept="image/*,video/*,audio/*,application/pdf,.pdf"></label>
+        <button id="kamBtn" class="menuOge" type="button">Kamerayla çevir (Lens)</button>
+        <label class="menuOge" id="videoCekEt" style="display:none">Video çek ve çevir<input type="file" id="videoCek" accept="video/*" capture="environment"></label>
+      </div>
+    </div>
+    <input type="file" id="dosya" accept="image/*" hidden>
+    <input type="file" id="pdfDosya" accept="application/pdf,.pdf" hidden>
   </div>
   <div class="ayar">
     <label>Üstten yok say (%) <input type="number" id="ust" value="12" min="0" max="50"></label>
@@ -715,9 +725,17 @@ $("kamKaydet").onclick = async () => {
 };
 $("kamKapat").onclick = kamKapat;
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) $("kamBtn").style.display = "none";
+/* Dosya / Kamera menüsü */
+(() => {
+  const m = $("dosyaMenu"), d = $("dosyaMenuBtn");
+  const kapat = () => { m.classList.remove("acik"); d.setAttribute("aria-expanded", "false"); };
+  d.onclick = e => { e.stopPropagation(); const a = m.classList.toggle("acik"); d.setAttribute("aria-expanded", a ? "true" : "false"); };
+  m.addEventListener("click", () => setTimeout(kapat, 300));
+  document.addEventListener("click", e => { if (!m.contains(e.target) && e.target !== d) kapat(); });
+})();
 if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {   // telefonda kamera düğmeleri öne çıkar, çalışmayan ekran paylaşımı düğmeleri gizlenir
-  $("kamBtn").classList.remove("ikincil"); $("kamBtn").style.order = "-2";
-  ["canli", "tek", "kucukBtn", "sesCanli"].forEach(id => { $(id).style.display = "none"; });
+  $("dosyaMenuBtn").classList.remove("ikincil"); $("dosyaMenuBtn").parentNode.style.order = "-2";
+  ["canli", "tek", "kucukBtn"].forEach(id => { $(id).style.display = "none"; });
   $("videoCekEt").style.display = "";
 }
 
@@ -750,6 +768,7 @@ function canliDurdur() {
   cancelAnimationFrame(canliRaf); canliRaf = 0; canliGoster = false; kompIzi = null; canliVideo = null;
   $("canliKutu").style.display = "none";
   clearInterval(zamanlayici); zamanlayici = null;
+  if (sesDurFn) { try { sesDurFn(); } catch (e) {} sesDurFn = null; sesBitis("Canlı ses çevirisi durduruldu."); }
   if (canliAkis) canliAkis.getTracks().forEach(t => t.stop());
   canliAkis = null;
   $("canli").textContent = "Canlı Çeviriyi Başlat"; $("canli").classList.remove("durdur");
@@ -760,12 +779,13 @@ $("canli").onclick = async () => {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { durum("Bu cihaz ekran paylaşımını desteklemiyor. Masaüstünde Chrome ya da Edge kullan."); return; }
   try {
     if (!sunucuVar) await ceviriMotoru();            // kullanıcı tıklamasıyla model indirmeyi başlatır
-    canliAkis = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    canliAkis = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
   } catch (e) { canliAkis = null; durum("Ekran paylaşımı iptal edildi."); return; }
   const v = document.createElement("video"); v.srcObject = canliAkis; v.muted = true; await v.play();
   canliAkis.getVideoTracks()[0].onended = canliDurdur;
   $("canli").textContent = "Canlı Çeviriyi Durdur"; $("canli").classList.add("durdur");
   durum("CANLI · Sayfayı kaydır, durunca çevrilir.");
+  canliSesBaslat(canliAkis);       // paylaşımda ses varsa konuşma da çevrilir
   canliVideo = v; kompIzi = null; canliGoster = false;
   $("canliKutu").style.display = "block";
   canliRaf = requestAnimationFrame(canliCiz);
@@ -935,21 +955,19 @@ async function sesDosyaIsle(f) {
     sesBitis(sesDurdurBayrak ? "Durduruldu." : "Bitti.");
   } catch (err) { sesBitis("Ses çevrilemedi: " + (err && err.message || err) + " (Dosya biçimi desteklenmiyor olabilir; MP4, MP3, WAV, WEBM dene.)"); }
 }
-$("sesCanli").onclick = async () => {
-  if (sesCalisiyor && sesDurFn) { sesDurFn(); sesDurFn = null; sesBitis("Canlı ses çevirisi durduruldu."); $("sesCanli").textContent = "Canlı Ses Çevir (sekme sesi)"; return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { durum("Bu cihaz ekran/sekme sesi paylaşımını desteklemiyor. Masaüstünde Chrome ya da Edge kullan, ya da 'Video/Ses Dosyası Çevir'i dene."); return; }
+/* Canlı Çeviriyi Başlat: ekran yazısı + (paylaşımda ses varsa) konuşma çevirisi birlikte */
+async function canliSesBaslat(akis) {
+  const sesIz = akis.getAudioTracks();
+  if (!sesIz.length || sesCalisiyor) return;
   if (!sesBaslangic()) return;
   try {
     const m = await import("./ses-cevir.js");
-    await ceviriMotoru();
-    sesDm("Çevirmek istediğin videonun sekmesini seç ve 'Sekme sesini de paylaş' kutusunu işaretle.");
-    const akis = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
     sesDm("Model hazırlanıyor…"); await m.modelHazirla(sesDm);
-    sesDurFn = m.canliBaslat(akis, sesSatir, sesDm);
-    akis.getVideoTracks()[0].onended = () => { if (sesDurFn) { sesDurFn(); sesDurFn = null; sesBitis("Paylaşım bitti."); $("sesCanli").textContent = "Canlı Ses Çevir (sekme sesi)"; } };
-    $("sesCanli").textContent = "Canlı Ses Çeviriyi Durdur"; sesDm("CANLI · Konuşma dinleniyor, birkaç saniye gecikmeyle çevrilir.");
-  } catch (err) { sesBitis("Başlatılamadı: " + (err && err.message || err)); }
-};
+    if (!canliAkis) { sesBitis(""); return; }
+    sesDurFn = m.canliBaslat(new MediaStream(sesIz), sesSatir, sesDm);
+    sesDm("CANLI · Konuşma dinleniyor, birkaç saniye gecikmeyle çevrilir.");
+  } catch (err) { sesBitis("Konuşma çevirisi başlatılamadı: " + (err && err.message || err)); }
+}
 $("sesDur").onclick = () => { sesDurdurBayrak = true; if (sesDurFn) { sesDurFn(); sesDurFn = null; sesBitis("Durduruldu."); $("sesCanli").textContent = "Canlı Ses Çevir (sekme sesi)"; } };
 $("sesIndir").onclick = () => {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + sesTxt.join("\n\n")], { type: "text/plain;charset=utf-8" }));
