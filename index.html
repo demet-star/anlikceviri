@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AnlıkÇeviri v2 - Canlı Film Altyazısı, Ekran ve Ses Çevirisi</title>
+<meta name="description" content="AnlıkÇeviri v2 ile ekranındaki İngilizce yazıları, videoları ve film seslerini canlı olarak Türkçeye çevir. Ücretsiz, kurulum yok, veriler tarayıcından çıkmaz.">
+<link rel="canonical" href="https://demet-star.github.io/anlikceviri/">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="theme-color" content="#0f172a">
+<style>
+:root{
+  --bg:#0b0f19;
+  --card:#131929;
+  --border:#232d45;
+  --txt:#e5e7eb;
+  --soluk:#94a3b8;
+  --mavi:#0284c7;
+  --mor:#7c3aed;
+  --yesil:#22c55e;
+  --acik:#38bdf8;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  background-image:
+    radial-gradient(800px 420px at 85% -10%, rgba(124,58,237,.20), transparent 60%),
+    radial-gradient(700px 400px at 10% 0%, rgba(14,165,233,.16), transparent 60%);
+  background-repeat:no-repeat;
+  color:var(--txt);
+  font-family:"Segoe UI",system-ui,sans-serif;
+  line-height:1.55;
+  padding-bottom:96px;
+}
+header,main,footer{max-width:960px;margin:0 auto;padding:0 16px}
+header{padding-top:32px;text-align:center}
+.rozet{
+  display:inline-block;
+  padding:4px 12px;
+  border-radius:999px;
+  background:rgba(56,189,248,.12);
+  border:1px solid rgba(56,189,248,.35);
+  color:#7dd3fc;
+  font-size:12px;
+  font-weight:600;
+  margin-bottom:10px;
+}
+h1{font-size:2.7rem;font-weight:800;letter-spacing:-1.4px;margin:0;line-height:1.1}
+h1 span{background:linear-gradient(90deg,#38bdf8,#a78bfa 55%,#fb923c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.slogan{margin:8px 0 0;color:var(--soluk);font-size:15px}
+
+.paneller{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:12px;
+  margin:24px 0 14px;
+}
+.mod-kart{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:14px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.mod-kart b{font-size:14px;color:#e2e8f0}
+.mod-kart small{color:var(--soluk);font-size:12.5px;min-height:34px}
+
+button,label.btn{
+  background:var(--mavi);
+  color:#fff;
+  border:0;
+  border-radius:9px;
+  padding:10px 14px;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+  font-family:inherit;
+  text-align:center;
+  transition:filter .15s, transform .1s;
+}
+button:hover,label.btn:hover{filter:brightness(1.12)}
+button:active,label.btn:active{transform:scale(0.98)}
+button.vurgu{background:linear-gradient(135deg,#7c3aed,#0284c7)}
+button.ikincil,label.btn.ikincil{background:#1e293b;border:1px solid #334155}
+button.durdur{background:#dc2626!important;border:0!important}
+input[type=file]{display:none}
+
+.ayar{
+  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+  font-size:13px;color:var(--soluk);margin:10px 0 16px;
+}
+.ayar input,.ayar select{
+  background:#0f172a;color:#e2e8f0;border:1px solid var(--border);
+  border-radius:6px;padding:4px 8px;font-family:inherit;font-size:13px;
+}
+.ayar input[type=number]{width:58px}
+
+#durum{
+  text-align:center;
+  font-size:14px;
+  color:#7dd3fc;
+  background:rgba(15,23,42,.7);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 12px;
+  margin:10px 0 16px;
+}
+.kutu{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:14px 16px;
+  margin:14px 0;
+}
+.kutu h2{margin:0 0 8px;font-size:13px;color:#93c5fd;text-transform:uppercase;letter-spacing:.4px}
+.kutu.tr h2{color:#86efac}
+.kutu pre{white-space:pre-wrap;margin:0;font-family:inherit;min-height:60px;font-size:16px}
+
+#canliKutu,#lensKutu{display:none}
+#canliKutu canvas,#lensKutu canvas{width:100%;height:auto;border-radius:10px;background:#000;display:block}
+.lensBar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* Sinema Modu: Sabit alt altyazı bandı */
+#altyaziBar{
+  display:none;
+  position:fixed;
+  left:50%;
+  bottom:18px;
+  transform:translateX(-50%);
+  width:min(92vw,860px);
+  background:rgba(2,6,23,.86);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(56,189,248,.35);
+  border-radius:14px;
+  padding:12px 18px;
+  z-index:90;
+  text-align:center;
+  box-shadow:0 12px 40px rgba(0,0,0,.6);
+}
+#altyaziBar.acik{display:block}
+#altyaziTr{font-size:20px;font-weight:700;color:#fff;margin:0;line-height:1.35}
+#altyaziEn{font-size:13px;color:#94a3b8;margin:4px 0 0;display:none}
+
+/* Küçük kare (PiP) */
+.mini-btn{background:#334155;border:0;color:#fff;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer}
+#kare{display:none;background:#0f172a;border:1px solid #334155;border-radius:14px;color:#e5e7eb;flex-direction:column;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#kare.acik{display:flex;position:fixed;right:14px;bottom:14px;width:min(310px,80vw);height:260px;z-index:70}
+#kare.pip{display:flex;position:static;width:100%;height:100vh;border-radius:0;border:0}
+#kare .ust{display:flex;gap:5px;align-items:center;padding:6px 8px;background:#1e293b}
+#kare .ust b{flex:1;font-size:12px;color:#7dd3fc}
+#kare .govde{flex:1;overflow:auto;padding:10px 12px}
+#kare .govde p{margin:0 0 .6em;white-space:pre-wrap}
+#kareEn{color:#94a3b8;font-size:.85em;border-top:1px dashed #334155;padding-top:6px;display:none}
+#kare .alt{padding:4px 10px;font-size:11px;color:#94a3b8;background:#1e293b}
+
+footer{text-align:center;color:var(--soluk);font-size:13px;padding:24px 16px}
+footer a{color:#7dd3fc}
+</style>
+</head>
+<body>
+<header>
+  <span class="rozet">v2 · Web Worker + Kayan Pencere Mimarisi</span>
+  <h1>Anlık<span>Çeviri</span></h1>
+  <p class="slogan">Film, video, ekran ve belgeleri arayüz hiç donmadan canlı Türkçeye çevir</p>
+</header>
+
+<main>
+  <div class="paneller">
+    <div class="mod-kart">
+      <b>🎬 Canlı Film Sesi (Yeni)</b>
+      <small>Whisper arka planda (Web Worker) çalışır. Her 2 saniyede bir kayan pencereyle gecikmesiz altyazı üretir.</small>
+      <button id="sesV2Btn" class="vurgu">Canlı Film Altyazısı</button>
+    </div>
+    <div class="mod-kart">
+      <b>📺 Video Altyazı (OCR)</b>
+      <small>Videodaki İngilizce gömülü altyazı şeridini hızlıca okuyup Türkçeye çevirir.</small>
+      <button id="videoOcrBtn" class="ikincil">Video Altyazı Çevir</button>
+    </div>
+    <div class="mod-kart">
+      <b>🖥️ Canlı Ekran Lens</b>
+      <small>Oyun, web sayfası veya belgeleri kaydırdıkça ekranın üzerinde canlı çevirir.</small>
+      <button id="canliBtn">Canlı Ekranı Başlat</button>
+    </div>
+    <div class="mod-kart">
+      <b>📎 Hızlı Araçlar</b>
+      <small>Ekran görüntüsü yükle, Ctrl+V yapıştır veya her zaman üstte duran Küçük Kare'yi aç.</small>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <label class="btn ikincil" style="flex:1">Resim Seç<input type="file" id="dosya" accept="image/*"></label>
+        <button id="kucukBtn" class="ikincil" style="flex:1">Küçük Kare</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ayar">
+    <label>Whisper Modeli:
+      <select id="modelSec">
+        <option value="Xenova/whisper-tiny.en">tiny.en (Hızlı · ~40 MB)</option>
+        <option value="Xenova/whisper-base.en">base.en (Daha Doğru · ~75 MB)</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="enGosterChk"> Altyazıda İngilizceyi göster</label>
+    <label>Üstten yok say (%) <input type="number" id="ust" value="12" min="0" max="50"></label>
+    <label>Alttan yok say (%) <input type="number" id="alt" value="6" min="0" max="50"></label>
+  </div>
+
+  <div id="durum">Hazır — Bir mod seçerek başlayabilirsin.</div>
+
+  <div class="kutu" id="lensKutu">
+    <h2>Çeviri yazının üstünde</h2>
+    <canvas id="lensTuval"></canvas>
+    <div class="lensBar">
+      <button id="lensIndir" class="ikincil">Resmi İndir</button>
+      <button id="lensGizle" class="ikincil">Kapat</button>
+    </div>
+  </div>
+
+  <div class="kutu" id="canliKutu">
+    <h2>Canlı Lens Görüntüsü</h2>
+    <canvas id="canliTuval"></canvas>
+  </div>
+
+  <div class="kutu">
+    <h2>Algılanan İngilizce Metin</h2>
+    <pre id="en"></pre>
+  </div>
+  <div class="kutu tr">
+    <h2>Türkçe Çeviri</h2>
+    <pre id="tr"></pre>
+  </div>
+</main>
+
+<div id="altyaziBar" aria-live="polite">
+  <p id="altyaziTr"></p>
+  <p id="altyaziEn"></p>
+</div>
+
+<div id="kare">
+  <div class="ust">
+    <b>AnlıkÇeviri · TR</b>
+    <button class="mini-btn" id="kAz">A−</button>
+    <button class="mini-btn" id="kCok">A+</button>
+    <button class="mini-btn" id="kEn">EN</button>
+    <button class="mini-btn" id="kKapat">✕</button>
+  </div>
+  <div class="govde">
+    <p id="kareTr">Henüz çeviri yok.</p>
+    <p id="kareEn"></p>
+  </div>
+  <div class="alt" id="kareDurum">Hazır</div>
+</div>
+
+<footer>
+  AnlıkÇeviri v2 · <a href="gizlilik.html">Gizlilik</a>
+</footer>
+
+<script type="module">
+import { CanliAltyaziV2 } from "./ses-canli-v2.js";
+
+const $ = id => document.getElementById(id);
+const durum = t => {
+  $("durum").textContent = t;
+  const k = $("kareDurum"); if (k) k.textContent = t;
+};
+
+function yaz(en, tr) {
+  $("en").textContent = en || "";
+  $("tr").textContent = tr || "";
+  $("kareTr").textContent = tr || "Çevrilecek metin bekleniyor...";
+  $("kareEn").textContent = en || "";
+  $("altyaziTr").textContent = tr || "";
+  $("altyaziEn").textContent = en || "";
+  $("altyaziEn").style.display = ($("enGosterChk").checked && en) ? "block" : "none";
+}
+
+$("enGosterChk").onchange = () => {
+  $("altyaziEn").style.display = ($("enGosterChk").checked && $("altyaziEn").textContent) ? "block" : "none";
+};
+
+/* ---------- Çeviri Motoru (Chrome Yerel -> MyMemory -> Google) ---------- */
+let translator = null;
+const onbellek = new Map();
+const KALICI = "ac_onbellek_v2";
+let kalici = {};
+try { kalici = JSON.parse(localStorage.getItem(KALICI) || "{}"); } catch (_) {}
+
+async function ceviriMotoru() {
+  if (translator !== null) return translator;
+  translator = false;
+  try {
+    if ("Translator" in self) {
+      const a = await Promise.race([
+        Translator.availability({ sourceLanguage: "en", targetLanguage: "tr" }),
+        new Promise(r => setTimeout(() => r("unavailable"), 2500))
+      ]);
+      if (a !== "unavailable") {
+        translator = await Translator.create({ sourceLanguage: "en", targetLanguage: "tr" });
+      }
+    }
+  } catch (_) { translator = false; }
+  return translator;
+}
+
+async function googleCevir(q) {
+  const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q=" + encodeURIComponent(q));
+  if (!r.ok) throw new Error("Çeviri servisi hatası");
+  const j = await r.json();
+  return j[0].map(x => x[0]).join("");
+}
+
+async function mymemoryCevir(q) {
+  const r = await fetch("https://api.mymemory.translated.net/get?langpair=en|tr&q=" + encodeURIComponent(q));
+  const j = await r.json();
+  const t = j && j.responseData && j.responseData.translatedText;
+  if (!t || j.responseStatus == 429 || /MYMEMORY WARNING/i.test(t)) throw new Error("sinir");
+  return t;
+}
+
+async function cevir(metin) {
+  if (onbellek.has(metin)) return onbellek.get(metin);
+  if (kalici[metin]) { onbellek.set(metin, kalici[metin]); return kalici[metin]; }
+  const tr = await ceviriMotoru();
+  let s = "";
+  if (tr) {
+    s = await tr.translate(metin);
+  } else {
+    try { s = await googleCevir(metin); }
+    catch (_) { s = await mymemoryCevir(metin); }
+  }
+  onbellek.set(metin, s);
+  kalici[metin] = s;
+  try { localStorage.setItem(KALICI, JSON.stringify(kalici)); } catch (_) {}
+  return s;
+}
+
+/* ---------- OCR Motoru (Tesseract.js) ---------- */
+let worker = null, tessYuk = null;
+function tesseractYukle() {
+  if (typeof Tesseract !== "undefined") return Promise.resolve();
+  if (tessYuk) return tessYuk;
+  tessYuk = new Promise((ok, hata) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    s.onload = ok;
+    s.onerror = () => { tessYuk = null; hata(new Error("OCR motoru yüklenemedi.")); };
+    document.head.appendChild(s);
+  });
+  return tessYuk;
+}
+
+async function workerHazir() {
+  if (worker) return worker;
+  await tesseractYukle();
+  durum("OCR motoru hazırlanıyor...");
+  try { worker = await Tesseract.createWorker("eng", 1, { langPath: "https://tessdata.projectnaptha.com/4.0.0_fast" }); }
+  catch (_) { worker = await Tesseract.createWorker("eng"); }
+  await worker.setParameters({ tessedit_pageseg_mode: "3" });
+  return worker;
+}
+
+function hazirlaTuval(kaynak, w, h) {
+  const ust = Math.min(85, +$("ust").value || 0);
+  const alt = Math.min(50, +$("alt").value || 0);
+  const y0 = Math.round(h * ust / 100);
+  const y1 = Math.round(h * (100 - alt) / 100);
+  const hh = Math.max(1, y1 - y0);
+  const c = document.createElement("canvas");
+  const olcek = w > 1800 ? 1800 / w : 1;
+  c.width = Math.round(w * olcek);
+  c.height = Math.round(hh * olcek);
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.filter = "grayscale(1) contrast(1.2)";
+  ctx.drawImage(kaynak, 0, 0, w, hh, 0, 0, c.width, c.height);
+  return c;
+}
+
+async function metinOku(kaynak, w, h) {
+  const wk = await workerHazir();
+  const c = hazirlaTuval(kaynak, w, h);
+  const { data } = await wk.recognize(c);
+  return (data.text || "").replace(/\s+/g, " ").trim();
+}
+
+/* ---------- 1) Canlı Film Sesi (Web Worker + Kayan Pencere) ---------- */
+let altyaziMotoru = null;
+function sesV2Durdur() {
+  if (altyaziMotoru) { altyaziMotoru.durdur(); altyaziMotoru = null; }
+  $("sesV2Btn").textContent = "Canlı Film Altyazısı";
+  $("sesV2Btn").classList.remove("durdur");
+  $("altyaziBar").classList.remove("acik");
+  durum("Canlı film altyazısı durduruldu.");
+}
+
+$("sesV2Btn").onclick = async () => {
+  if (altyaziMotoru) { sesV2Durdur(); return; }
+  if (videoAkis) videoDurdur();
+  if (canliAkis) canliDurdur();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    durum("Bu tarayıcı sekme sesi paylaşımını desteklemiyor."); return;
+  }
+  try {
+    await ceviriMotoru();
+    const akis = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    akis.getVideoTracks()[0].onended = sesV2Durdur;
+    $("sesV2Btn").textContent = "Altyazıyı Durdur";
+    $("sesV2Btn").classList.add("durdur");
+    $("altyaziBar").classList.add("acik");
+
+    altyaziMotoru = new CanliAltyaziV2({
+      model: $("modelSec").value,
+      onDurum: durum,
+      onMetin: async (en) => {
+        try {
+          const tr = await cevir(en);
+          yaz(en, tr);
+          durum("CANLI ALTYAZI · Aktif");
+        } catch (e) {
+          yaz(en, en);
+        }
+      }
+    });
+    await altyaziMotoru.baslat(akis);
+  } catch (e) {
+    durum(e.message || "Başlatılamadı.");
+    sesV2Durdur();
+  }
+};
+
+/* ---------- 2) Video Altyazı (OCR) ---------- */
+let videoAkis = null, videoTimer = null, videoMesgul = false, sonOcr = "", eskiUst = "12", eskiAlt = "6";
+function videoDurdur() {
+  clearInterval(videoTimer); videoTimer = null;
+  if (videoAkis) videoAkis.getTracks().forEach(t => t.stop());
+  videoAkis = null; videoMesgul = false; sonOcr = "";
+  $("ust").value = eskiUst; $("alt").value = eskiAlt;
+  $("videoOcrBtn").textContent = "Video Altyazı Çevir";
+  $("videoOcrBtn").classList.remove("durdur");
+  $("altyaziBar").classList.remove("acik");
+  durum("Video altyazı (OCR) durduruldu.");
+}
+
+$("videoOcrBtn").onclick = async () => {
+  if (videoAkis) { videoDurdur(); return; }
+  if (altyaziMotoru) sesV2Durdur();
+  if (canliAkis) canliDurdur();
+  try {
+    await ceviriMotoru();
+    videoAkis = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    const v = document.createElement("video");
+    v.srcObject = videoAkis; v.muted = true; await v.play();
+    videoAkis.getVideoTracks()[0].onended = videoDurdur;
+
+    eskiUst = $("ust").value; eskiAlt = $("alt").value;
+    $("ust").value = "72"; $("alt").value = "4";
+    $("videoOcrBtn").textContent = "OCR Durdur";
+    $("videoOcrBtn").classList.add("durdur");
+    $("altyaziBar").classList.add("acik");
+    durum("OCR VİDEO · Alt şerit okunuyor...");
+
+    videoTimer = setInterval(async () => {
+      if (!videoAkis || videoMesgul || !v.videoWidth) return;
+      videoMesgul = true;
+      try {
+        const c = document.createElement("canvas");
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext("2d").drawImage(v, 0, 0);
+        const en = await metinOku(c, c.width, c.height);
+        if (en && en.length > 2 && en !== sonOcr) {
+          sonOcr = en;
+          const tr = await cevir(en);
+          yaz(en, tr);
+        }
+      } catch (e) {}
+      videoMesgul = false;
+    }, 1400);
+  } catch (e) { durum("Ekran paylaşımı iptal edildi."); }
+};
+
+/* ---------- 3) Canlı Ekran Lens ---------- */
+let canliAkis = null, canliTimer = null, canliMesgul = false, sonCanli = "";
+function canliDurdur() {
+  clearInterval(canliTimer); canliTimer = null;
+  if (canliAkis) canliAkis.getTracks().forEach(t => t.stop());
+  canliAkis = null; canliMesgul = false;
+  $("canliKutu").style.display = "none";
+  $("canliBtn").textContent = "Canlı Ekranı Başlat";
+  $("canliBtn").classList.remove("durdur");
+  durum("Canlı ekran durduruldu.");
+}
+
+$("canliBtn").onclick = async () => {
+  if (canliAkis) { canliDurdur(); return; }
+  if (altyaziMotoru) sesV2Durdur();
+  if (videoAkis) videoDurdur();
+  try {
+    await ceviriMotoru();
+    canliAkis = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    const v = document.createElement("video");
+    v.srcObject = canliAkis; v.muted = true; await v.play();
+    canliAkis.getVideoTracks()[0].onended = canliDurdur;
+    $("canliKutu").style.display = "block";
+    $("canliBtn").textContent = "Canlı Ekranı Durdur";
+    $("canliBtn").classList.add("durdur");
+    durum("CANLI EKRAN · Okunuyor...");
+
+    const cv = $("canliTuval");
+    canliTimer = setInterval(async () => {
+      if (!canliAkis || canliMesgul || !v.videoWidth) return;
+      cv.width = Math.min(1280, v.videoWidth);
+      cv.height = Math.round(v.videoHeight * cv.width / v.videoWidth);
+      cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+      canliMesgul = true;
+      try {
+        const en = await metinOku(cv, cv.width, cv.height);
+        if (en && en !== sonCanli) {
+          sonCanli = en;
+          const tr = await cevir(en);
+          yaz(en, tr);
+        }
+      } catch (e) {}
+      canliMesgul = false;
+    }, 2000);
+  } catch (e) { durum("Ekran paylaşımı iptal edildi."); }
+};
+
+/* ---------- 4) Resim Yükleme & Ctrl+V ---------- */
+async function resimIsle(kaynak, w, h) {
+  durum("Resim okunuyor...");
+  try {
+    const en = await metinOku(kaynak, w, h);
+    if (!en) { durum("Okunabilir metin bulunamadı."); return; }
+    const tr = await cevir(en);
+    yaz(en, tr);
+    durum("Çeviri tamamlandı.");
+  } catch (e) { durum("Hata: " + (e.message || e)); }
+}
+
+$("dosya").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+  await resimIsle(img, img.naturalWidth, img.naturalHeight);
+  e.target.value = "";
+};
+
+document.addEventListener("paste", async (e) => {
+  const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith("image/"));
+  if (!it) return;
+  e.preventDefault();
+  const img = new Image(); img.src = URL.createObjectURL(it.getAsFile()); await img.decode();
+  await resimIsle(img, img.naturalWidth, img.naturalHeight);
+});
+
+/* ---------- 5) Küçük Kare (PiP) ---------- */
+let kareFont = 18, pipPencere = null;
+const kare = $("kare");
+const fontUygula = () => { $("kareTr").style.fontSize = kareFont + "px"; };
+fontUygula();
+$("kAz").onclick = () => { kareFont = Math.max(12, kareFont - 2); fontUygula(); };
+$("kCok").onclick = () => { kareFont = Math.min(36, kareFont + 2); fontUygula(); };
+$("kEn").onclick = () => { const el = $("kareEn"); el.style.display = el.style.display === "block" ? "none" : "block"; };
+$("kKapat").onclick = () => {
+  if (pipPencere) { try { pipPencere.close(); } catch (_) {} pipPencere = null; }
+  kare.classList.remove("pip", "acik");
+  document.body.appendChild(kare);
+  $("kucukBtn").textContent = "Küçük Kare";
+};
+$("kucukBtn").onclick = async () => {
+  if (kare.classList.contains("acik") || kare.classList.contains("pip")) { $("kKapat").onclick(); return; }
+  if ("documentPictureInPicture" in window) {
+    try {
+      pipPencere = await documentPictureInPicture.requestWindow({ width: 320, height: 280 });
+      pipPencere.document.body.style.margin = "0";
+      pipPencere.document.body.style.background = "#0f172a";
+      pipPencere.document.body.appendChild(kare);
+      kare.classList.add("pip");
+      pipPencere.addEventListener("pagehide", () => $("kKapat").onclick());
+      $("kucukBtn").textContent = "Kareyi Kapat";
+      return;
+    } catch (_) {}
+  }
+  kare.classList.add("acik");
+  $("kucukBtn").textContent = "Kareyi Kapat";
+};
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

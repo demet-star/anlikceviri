@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gizlilik - AnlıkÇeviri</title>
+<meta name="description" content="AnlıkÇeviri gizlilik bilgisi: ekran görüntüleri ve ses verileri tarayıcında işlenir, sunucuya yüklenmez.">
+<style>body{margin:0;background:#171923;color:#e5e7eb;font-family:"Segoe UI",system-ui,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:32px 16px}h1{color:#7dd3fc}a{color:#7dd3fc}</style></head>
+<body><main>
+<h1>Gizlilik</h1>
+<p><b>Ekran görüntüleri ve OCR:</b> AnlıkÇeviri ekranındaki yazıyı tarayıcının içinde okur (Tesseract.js). Ekran görüntüleri hiçbir sunucumuza gönderilmez ve kaydedilmez.</p>
+<p><b>Ses ve video çevirisi (Whisper):</b> Konuşma tanıma işlemi tarayıcının içinde, arka planda (Web Worker + Transformers.js) çalışır. Ses akışı cihazından çıkmaz. Model (~40 MB) ilk kullanımda Hugging Face / jsDelivr CDN üzerinden tarayıcı önbelleğine indirilir.</p>
+<p><b>Çeviri:</b> Chrome'un yerleşik çeviri özelliği varsa çeviri tamamen cihazında yapılır. Yoksa yalnızca okunan <i>metin</i> ücretsiz çeviri servislerine (MyMemory veya Google Translate) gönderilir. Şifre, banka bilgisi gibi gizli içerikleri çevirmemeni öneririz.</p>
+<p><b>Çerez / hesap:</b> Hesap, kayıt ya da takip çerezi kullanmıyoruz. Sadece aynı yazıları tekrar çevirmemek için tarayıcında yerel önbellek (localStorage) tutulur.</p>
+<p><a href="index.html">← Ana sayfa</a></p>
+</main></body></html>
