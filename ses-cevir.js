@@ -4,16 +4,26 @@ const KUTUPHANE = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm
 const MODEL = "Xenova/whisper-tiny.en";       // yalnızca İngilizce, küçük ve hızlı
 const SR = 16000;
 
-let asrSoz = null;
+let asrSoz = null, cihaz = "CPU", lib = null;
+export const cihazAdi = () => cihaz;
 export function modelHazirla(durum) {
   if (asrSoz) return asrSoz;
   asrSoz = (async () => {
     durum("Konuşma tanıma motoru yükleniyor (ilk seferde ~40 MB iner)…");
-    const lib = await import(KUTUPHANE);
+    lib = await import(KUTUPHANE);
     lib.env.allowLocalModels = false;
-    return lib.pipeline("automatic-speech-recognition", MODEL, {
-      progress_callback: p => { if (p && p.status === "progress" && p.file) durum("Model iniyor: %" + Math.round(p.progress || 0)); }
-    });
+    const ilerleme = p => { if (p && p.status === "progress" && p.file) durum("Model iniyor: %" + Math.round(p.progress || 0)); };
+    if (typeof navigator !== "undefined" && navigator.gpu) {       // ekran kartı (WebGPU) varsa çok daha hızlı; olmazsa/yetmezse işlemciye düşer
+      try {
+        const a = await navigator.gpu.requestAdapter();
+        if (a) {
+          const p = await lib.pipeline("automatic-speech-recognition", MODEL, { device: "webgpu", dtype: { encoder_model: "fp32", decoder_model_merged: "q4" }, progress_callback: ilerleme });
+          await p(new Float32Array(SR), { return_timestamps: false });       // deneme: gerçekten çalışıyor mu
+          cihaz = "GPU"; return p;
+        }
+      } catch (e) { cihaz = "CPU"; }
+    }
+    return lib.pipeline("automatic-speech-recognition", MODEL, { progress_callback: ilerleme });
   })().catch(e => { asrSoz = null; throw e; });
   return asrSoz;
 }
@@ -27,7 +37,14 @@ function temizMetin(t) {
 }
 export async function parcaCevir(ses, durum) {       // ses: Float32Array, 16 kHz mono
   const asr = await modelHazirla(durum || (() => {}));
-  const o = await asr(ses, { chunk_length_s: 30, return_timestamps: false });
+  let o;
+  try { o = await asr(ses, { chunk_length_s: 30, return_timestamps: false }); }
+  catch (e) {
+    if (cihaz !== "GPU") throw e;
+    cihaz = "CPU"; asrSoz = null;       // GPU yolu hata verdi: işlemciye geç
+    const a2 = await lib.pipeline("automatic-speech-recognition", MODEL); asrSoz = Promise.resolve(a2);
+    o = await a2(ses, { chunk_length_s: 30, return_timestamps: false });
+  }
   return temizMetin(Array.isArray(o) ? o.map(x => x.text).join(" ") : o && o.text);
 }
 
